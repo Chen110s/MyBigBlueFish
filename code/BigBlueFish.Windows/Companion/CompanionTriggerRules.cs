@@ -240,7 +240,7 @@ public partial class MainWindow
         var status = new TextBlock { Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
         window.Body.Children.Add(status);
         window.Body.Children.Add(new TextBlock { Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
-            Text = "气泡里可以写 {称呼} {时间} {内容}（触发它的文字，如你说的话、程序名、游戏名）{数值}，金价规则还能用 {价格} {变动}。"
+            Text = "气泡里可以写 {称呼} {时间} {内容}（触发它的文字，如你说的话、程序名、游戏名）{数值}，金价规则还能用 {价格} {变动}，按招行灵活买卖价时还有 {买入价} {卖出价}。"
                 + $"规则保存在 data\\{CompanionTriggerRules.FileName}，最多 {CompanionTriggerRules.MaxRules} 条。" });
 
         void Save() => CompanionTriggerRules.Save(triggerRules);

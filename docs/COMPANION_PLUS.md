@@ -2,7 +2,7 @@
 
 本仓库基于 [Bai-Cute/big-blue-fish-desktop-pet](https://github.com/Bai-Cute/big-blue-fish-desktop-pet) 的 v1.0.5（Apache License 2.0）修改。原作者的代码、动画素材（来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，MIT）、许可文件和第三方声明均保持不变；下面列出本仓库新增和修改的内容。
 
-修改后的程序在设置页左侧显示版本号 `1.0.5-companion.25`（构建时传入 `-p:InformationalVersion=1.0.5-companion.25`）。所有新增数据都只保存在本机安装目录的 `data\` 中，不上传。
+修改后的程序在设置页左侧显示版本号 `1.0.5-companion.26`（构建时传入 `-p:InformationalVersion=1.0.5-companion.26`）。所有新增数据都只保存在本机安装目录的 `data\` 中，不上传。
 
 ## 一、沿屏幕四周爬行
 
@@ -107,6 +107,11 @@
   - 连不上招行时逐步退避：隔 5 秒、15 秒、1 分钟、5 分钟、之后每 10 分钟再试，状态里写明连续失败几次、多久后再试；价格可能不是最新时，气泡和面板会直接说「这是 HH:mm 的价格」或「交易时段里行情没有更新，可能是节假日休市」。
   - 请求改为接受压缩传输。
 - **记录不丢**（第二十版）：价格每次变化都追加到 `data\gold-records\gold-records-年-月.csv`（每月一个文件：记录时间、行情时间、品种、最新价、涨跌、涨跌幅、开盘、昨收、最高、最低），程序不再自动删除任何记录。旧版的单个 `gold-records.csv`（超过 5 MB 会覆盖上一份备份，选「每秒」更新时一两天就会丢记录）在第一次启动时自动拆进各月文件，原文件改名为 `gold-records\gold-records.csv.migrated` 留作备份。设置页显示记录共几个月、多少 MB。
+- **招行灵活买卖价**（第二十六版，默认打开，只对 Au99.99）：招行 App「黄金账户 → 灵活买卖」的买入价、卖出价是招行自己的实时报价——以金交所 Au99.99 为主（也参考 AU(T+D) 和国际金价）再加点差，所以和行情页的 Au99.99 总差几块钱。按招行公告，点差 2026 年 3 月 23 日起是买入 +2、卖出 −3 元/克，6 月 29 日起改为买卖两端各 2.5 元/克。招行没有公开这个报价，所以按「金交所价 + 买入差价 / 卖出差价」算：默认用公告的 +2.50 / −2.50；在设置页「招商银行金价」或金价面板「我的计划价位」上方填上 App 里现在的买入价和卖出价（填一个也行，另一个按现在的点差补），点「和 App 对齐」，鱼鱼先取一次最新的 Au99.99（休市时用折算价，因为 App 还在按国际金价报价），算出两个差价保存下来，同时填好点差回本用的「我的产品点差」。之后：
+  - 气泡、聊天回答、收盘小结、右键菜单（「招行金价 买入 … · 卖出 …」）、设置页摘要和金价面板都报招行的买入价 / 卖出价（面板实时行情表顶上多两行，计划价位表和走势图按它们算距离、画虚线）；推测仍是金交所价，后面注明折成招行价要加减多少；
+  - **计划买入价**看招行买入价（买入价跌到它以下提醒），**计划卖出价**看招行卖出价（卖出价涨到它以上提醒），和 App 的挂单条件一样；**其他到价提醒**看两者中间的价；价格记录、推测、当日涨跌幅仍按 Au99.99；
+  - 触发规则的金价事件多了 `{买入价}` `{卖出价}`。
+  对齐后一般只差几毛钱，行情剧烈时会大一点；招行调整点差后再对一次。设置里关掉这一项就回到只看 Au99.99。
 - 比上次播报涨跌超过设定值（默认 5 元/克）时，鱼鱼播报并配动作（涨：金袋叮当，跌：数金皱眉）；玩游戏、专注时不打扰。
 - 可设「高于 / 低于」提醒价，越过时重要提醒（隐藏时走系统通知），回落后重新生效。
 - **其他到价提醒**（第二十版）：设置页或金价面板里再填最多 8 个价位（空格隔开），价格涨过或跌破其中任何一个都重要提醒一次；同时越过几个时合在一个气泡里。价格在某个价位附近来回（离它不到 0.1%）不会反复提醒，同一个价位 15 分钟内最多提醒一次。
@@ -273,7 +278,7 @@
 与上游相同，需要 Windows x64 和 .NET 10 SDK。无MCP版：
 
 ```powershell
-dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.25
+dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.26
 ```
 
 把 `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/` 中的 `BigBlueFish.dll`、`BigBlueFish.pdb` 替换到已安装的官方 v1.0.5 程序目录即可（请先备份原文件）。
@@ -315,6 +320,7 @@ dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p
 | `CompanionMimic.cs` | 三角洲里模仿开枪、瞄准、受伤、缠绷带、打药、吃药 |
 | `CompanionSkins.cs` | 形象包：扫描、动作替换、缺失动作处理、设置与说明文件 |
 | `CompanionGold.cs` | 招商银行金价：获取（休市识别、失败退避）、记录变化、涨跌播报、到价 / 涨跌幅提醒、收盘小结、走势小图 |
+| `CompanionGoldBank.cs` | 招行灵活买卖价：按金交所价加买入 / 卖出差价算出 App 的价格，「和 App 对齐」 |
 | `CompanionGoldRecords.cs` | 金价记录：按月分文件保存、旧文件迁移、读取、画图抽样 |
 | `CompanionGoldIntraday.cs` | 分钟线（今天 / 近 7 天走势图）与休市参考价（按国际金价和汇率折算） |
 | `CompanionGoldForecast.cs` | 金价推测模型：历史日线解析与缓存、波动率区间、均线趋势、推测记录与对答案 |

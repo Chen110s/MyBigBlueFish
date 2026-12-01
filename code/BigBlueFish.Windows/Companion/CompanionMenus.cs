@@ -113,7 +113,9 @@ public partial class MainWindow
         {
             crawlItem.Header = CrawlMenuHeader;
             topmostItem.Header = TopmostHeader();
-            goldItem.Header = goldQuote is { } gold ? $"招行金价 {gold.Price:0.00}（{gold.UpDown:+0.00;-0.00}）" : "招行金价";
+            goldItem.Header = goldQuote is not { } gold ? "招行金价"
+                : GoldBankMode && gold.Code == CompanionGoldBank.Code ? $"招行金价 买入 {GoldBankBuy(GoldBankBase(gold)):0.00} · 卖出 {GoldBankSell(GoldBankBase(gold)):0.00}（{gold.UpDown:+0.00;-0.00}）"
+                : $"招行金价 {gold.Price:0.00}（{gold.UpDown:+0.00;-0.00}）";
             goldItem.IsEnabled = goldPanelItem.IsEnabled = libraryItem.IsEnabled = deepSeekItem.IsEnabled = !PuppetActive;
             topmostItem.Icon = Icon(TopmostGlyph());
             focusItem.Header = FocusActive ? $"结束专注（还剩 {FocusMinutesLeft} 分钟）" : $"专注 {preferences.FocusMinutes} 分钟";

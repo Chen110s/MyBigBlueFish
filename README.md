@@ -34,6 +34,7 @@
 - **游戏陪玩**：识别常见游戏后，全屏也不躲起来、鼠标点击会穿过她和她的气泡（切到游戏立即生效，不会挡操作）、不占用显卡，偶尔加油、每小时提醒休息；可选识别「胜利 / 失败」画面并做出反应。
 - **置顶 / 不置顶**：右键或设置里切换；不置顶时她待在其他窗口后面，点她或托盘图标叫到前面，有提醒时暂时跳到最前。
 - **招行金价**：实时获取招商银行黄金行情（Au99.99 等），更新频率可在设置里选每秒 / 每分钟 / 每十分钟 / 每小时 / 每天；每次变化记到本机 CSV（每月一个文件，不自动删除），涨跌较大、到达你设的价位（可设多个）或当日涨跌幅到一定百分比时鱼鱼提醒，每天收盘后有一句小结，右键或聊天随时查看。节假日休市会自动降频，连不上时逐步退避；休市时附一个按国际金价和汇率折算的参考价。
+- **招行灵活买卖价**：招行 App「灵活买卖」的买入价 / 卖出价是 Au99.99 加招行的点差，所以和行情价总差几块钱；鱼鱼按 Au99.99 加点差算出这两个价来显示和提醒（计划买入价看买入价、计划卖出价看卖出价），在设置里填一次 App 上的价格点「和 App 对齐」就和 App 对得上。
 - **金价变动提醒**：设置里可开关；价格每变一次，鱼鱼用气泡报当时的金价——涨了是红字，跌了是绿字；玩游戏、专注、聊天时不打扰。
 - **金价推测**：根据同一品种 2010 年以来的历史日线和波动率模型，推算下个交易日、一周、一个月、一年后的价格区间（按历史波动，约 68% / 95% 的情况会落在其中），附均线趋势和历史上涨比例；每天的推测自动记录、到期对答案。聊天问「明天金价会涨吗」「黄金下个月走势」即可。统计推算，不构成投资建议。
 - **金价面板**：右键「招行金价」时鱼鱼用气泡报现价和今天收盘的预计区间；右键「金价面板…」按「金价变化 → 金价预测 → 买卖参考 → 判断依据」用表格展示实时行情、价格走势折线图（今天 / 近 7 天用交易所分钟线，鱼鱼没开着也不断）、今天 / 天 / 周 / 月 / 年推测和对答案、判断因素（国际金价、美联储预期、美元、避险、央行购金、人民币汇率、产品点差）、国内金价拆解、点差回本、你的计划买入 / 卖出价和历史参考价位。只提供数据和统计，不给买卖建议。
@@ -60,10 +61,10 @@
 2. 在 Windows x64 上安装 .NET 10 SDK，于本仓库根目录编译（无MCP版示例，标准版去掉 `-p:CompanionEdition=Safe`）：
 
    ```powershell
-   dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.25
+   dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.26
    ```
 
-3. 退出鱼鱼，备份安装目录中的 `BigBlueFish.dll` 和 `BigBlueFish.pdb`，再用 `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/` 里的同名文件替换，重新启动即可。设置页左侧显示 `1.0.5-companion.25` 即为增强版。
+3. 退出鱼鱼，备份安装目录中的 `BigBlueFish.dll` 和 `BigBlueFish.pdb`，再用 `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/` 里的同名文件替换，重新启动即可。设置页左侧显示 `1.0.5-companion.26` 即为增强版。
 
 增强版基于官方 v1.0.5。升级到官方新版本（应用内「检查更新」或重新运行官方安装器）会覆盖增强版的程序文件，官方版还会清掉增强功能的设置；所以增强版在打开更新窗口前会先提醒你。
 
@@ -263,6 +264,7 @@ These features are Windows-only and work in both the Standard and the no-MCP (Sa
 - **Always on top or not**: switch it from the right-click menu or in settings. When she is not on top she stays behind other windows; clicking her or the tray icon brings her forward, and reminders lift her to the front for a moment.
 - **CMB gold price**: follows China Merchants Bank's gold quotes (Au99.99 and others), updating every second, minute, ten minutes, hour or day as you choose in the settings; records every change in a local CSV (one file a month, never deleted by the program), tells you about big moves, the price levels you set (as many as eight more besides the planned buy / sell prices) and the day's move reaching a chosen percentage, sums the day up after the close, and answers in the menu or in chat. On public holidays, when the market stands still, she checks less often; when the bank cannot be reached she backs off step by step; while the market is shut she adds an indicative price converted from international gold and the yuan.
 - **Gold change alerts**: an on/off setting; every time the price changes she shows the current price in her bubble — red text when it rose, green when it fell. Quiet while you game, focus or chat.
+- **CMB gold account prices**: the buy and sell prices in the CMB App's gold account (灵活买卖) are Au99.99 plus the bank's spread, a few yuan away from the market price. She works them out from Au99.99 and shows and alerts on them (a planned buy on the buy price, a planned sell on the sell price); type the App's prices once and press "和 App 对齐" (align with the App) in the settings to match the App.
 - **Gold price outlook**: from the same contract's daily history since 2010 and a volatility model, she estimates the price range for the next trading day, a week, a month and a year (ranges that held the price about 68 % / 95 % of the time historically), with the moving-average trend and how often the price rose over the same span in the past; each day's estimate is recorded and checked once it comes due. Ask "明天金价会涨吗" (will gold rise tomorrow?) or "黄金下个月走势" (gold next month?). It is a statistical estimate, not investment advice.
 - **Gold panel**: right-click "招行金价" and she tells you the price and today's expected closing range in a bubble; right-click "金价面板…" for a window of tables ordered price moves → outlook → buy / sell references → driving factors — live quotes, a price chart (today and the last 7 days from the exchange's minute bars, so there are no holes while she was not running), the day / week / month / year outlook and how earlier ones turned out, the driving factors (international gold, Fed expectations via Treasury yields, the dollar, risk sentiment, central-bank buying, the yuan, the product spread), how the domestic price is made up, the spread's break-even, your own planned buy / sell prices and historical reference levels. Data and statistics only; it gives no buy or sell recommendations.
 - **Animation self-check and recovery**: when a clip fails to play she checks the decoder and the clip, logs the exit code and her resource use to `data\companion-errors.log` and retries after a few seconds; only if it keeps failing does she stop and say why, and she keeps retrying every minute and recovers by herself — no restart needed.
@@ -288,10 +290,10 @@ There are no separate installers for this repository. Recommended steps:
 2. Install the .NET 10 SDK on Windows x64 and build from the repository root (no-MCP example; drop `-p:CompanionEdition=Safe` for the Standard edition):
 
    ```powershell
-   dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.25
+   dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.26
    ```
 
-3. Quit the pet, back up `BigBlueFish.dll` and `BigBlueFish.pdb` in the installation folder, replace them with the files of the same name from `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/`, and start her again. The settings sidebar shows `1.0.5-companion.25` when the companion edition is running.
+3. Quit the pet, back up `BigBlueFish.dll` and `BigBlueFish.pdb` in the installation folder, replace them with the files of the same name from `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/`, and start her again. The settings sidebar shows `1.0.5-companion.26` when the companion edition is running.
 
 The companion edition is built on official v1.0.5. Updating to a newer official version (in-app update or running a newer official installer) replaces its files, and the official version also drops the companion settings, so the companion edition asks before it opens the update window.
 

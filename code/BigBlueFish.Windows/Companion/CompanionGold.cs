@@ -182,6 +182,19 @@ public partial class MainWindow
 
     private string GoldName => CompanionGoldFeed.Varieties.FirstOrDefault(v => v.Code == preferences.GoldVariety).Name ?? preferences.GoldVariety;
 
+    // The values an owner's trigger rule can use: {价格} {品种} {单位}, with the gold account's prices also {买入价} {卖出价}.
+    private Dictionary<string, string> GoldEventValues(GoldQuote quote, params (string Key, string Value)[] more)
+    {
+        var values = new Dictionary<string, string> { ["价格"] = quote.Price.ToString("0.00"), ["品种"] = quote.Variety, ["单位"] = quote.Unit };
+        if (GoldBankMode)
+        {
+            values["买入价"] = GoldBankBuy(quote.Price).ToString("0.00");
+            values["卖出价"] = GoldBankSell(quote.Price).ToString("0.00");
+        }
+        foreach (var (key, value) in more) values[key] = value;
+        return values;
+    }
+
     private void InitializeGold()
     {
         if (!goldWeb.DefaultRequestHeaders.UserAgent.Any())
@@ -307,43 +320,53 @@ public partial class MainWindow
         if (!double.IsNaN(previous) && quote.Price != previous)
         {
             double change = quote.Price - previous;
-            ruled = PetEvent("gold.change", change > 0 ? "涨" : "跌", change, new Dictionary<string, string>
-            { ["价格"] = quote.Price.ToString("0.00"), ["变动"] = change.ToString("+0.00;-0.00"), ["品种"] = quote.Variety, ["单位"] = quote.Unit });
+            ruled = PetEvent("gold.change", change > 0 ? "涨" : "跌", change, GoldEventValues(quote, ("变动", change.ToString("+0.00;-0.00"))));
         }
         if (!announce) return; // a look for the settings page or the panel: the alerts wait for the next regular look
-        var (crossedUp, crossedDown) = GoldLevelsCrossed(quote.Price);
+        // With the gold account's prices: the planned sell price is watched on the App's sell price, the planned buy price on
+        // its buy price (as the App's own conditional orders do), the other levels on the price halfway between.
+        bool bank = GoldBankMode;
+        double buyPrice = bank ? GoldBankBuy(quote.Price) : quote.Price, sellPrice = bank ? GoldBankSell(quote.Price) : quote.Price;
+        string exchangeNote = bank ? $"（金交所 Au99.99 {quote.Price:0.00}）" : "";
+        var (crossedUp, crossedDown) = GoldLevelsCrossed(bank ? GoldBankMid(quote.Price) : quote.Price);
 
         // Watched levels: one alert each time the price crosses them; several at once share one bubble.
         var alerts = new List<(string Text, bool Up, string Kind)>();
         if (preferences.GoldAlertHigh > 0)
         {
-            if (goldHighArmed && quote.Price >= preferences.GoldAlertHigh)
+            if (goldHighArmed && sellPrice >= preferences.GoldAlertHigh)
             {
                 goldHighArmed = false;
-                alerts.Add(($"{bond.Address}！招行{quote.Variety}涨到 {quote.Price:0.00} {quote.Unit} 啦，到你设的 {preferences.GoldAlertHigh:0.##} 了！", true, "高于"));
+                alerts.Add((bank
+                    ? $"{bond.Address}！招行灵活买卖的卖出价涨到 {sellPrice:0.00} {quote.Unit} 啦，到你设的计划卖出价 {preferences.GoldAlertHigh:0.##} 了！{exchangeNote}"
+                    : $"{bond.Address}！招行{quote.Variety}涨到 {quote.Price:0.00} {quote.Unit} 啦，到你设的 {preferences.GoldAlertHigh:0.##} 了！", true, "高于"));
             }
-            else if (quote.Price < preferences.GoldAlertHigh - 1) goldHighArmed = true;
+            else if (sellPrice < preferences.GoldAlertHigh - 1) goldHighArmed = true;
         }
         if (preferences.GoldAlertLow > 0)
         {
-            if (goldLowArmed && quote.Price <= preferences.GoldAlertLow)
+            if (goldLowArmed && buyPrice <= preferences.GoldAlertLow)
             {
                 goldLowArmed = false;
-                alerts.Add(($"{bond.Address}！招行{quote.Variety}跌到 {quote.Price:0.00} {quote.Unit} 了，低于你设的 {preferences.GoldAlertLow:0.##}！", false, "低于"));
+                alerts.Add((bank
+                    ? $"{bond.Address}！招行灵活买卖的买入价跌到 {buyPrice:0.00} {quote.Unit} 了，低于你设的计划买入价 {preferences.GoldAlertLow:0.##}！{exchangeNote}"
+                    : $"{bond.Address}！招行{quote.Variety}跌到 {quote.Price:0.00} {quote.Unit} 了，低于你设的 {preferences.GoldAlertLow:0.##}！", false, "低于"));
             }
-            else if (quote.Price > preferences.GoldAlertLow + 1) goldLowArmed = true;
+            else if (buyPrice > preferences.GoldAlertLow + 1) goldLowArmed = true;
         }
         string Hello() => alerts.Count == 0 ? bond.Address + "！" : "";
+        string Now() => bank ? $"现在买入 {buyPrice:0.00}、卖出 {sellPrice:0.00} {quote.Unit}" : $"现在 {quote.Price:0.00} {quote.Unit}";
+        string subject = bank ? "金价" : quote.Variety;
         if (crossedUp.Count > 0)
-            alerts.Add(($"{Hello()}招行{quote.Variety}涨过了你设的 {CompanionGoldFeed.FormatLevels(crossedUp).Replace(" ", "、")}，现在 {quote.Price:0.00} {quote.Unit}！", true, "涨到"));
+            alerts.Add(($"{Hello()}招行{subject}涨过了你设的 {CompanionGoldFeed.FormatLevels(crossedUp).Replace(" ", "、")}，{Now()}！", true, "涨到"));
         if (crossedDown.Count > 0)
-            alerts.Add(($"{Hello()}招行{quote.Variety}跌破了你设的 {CompanionGoldFeed.FormatLevels(crossedDown).Replace(" ", "、")}，现在 {quote.Price:0.00} {quote.Unit}！", false, "跌到"));
+            alerts.Add(($"{Hello()}招行{subject}跌破了你设的 {CompanionGoldFeed.FormatLevels(crossedDown).Replace(" ", "、")}，{Now()}！", false, "跌到"));
         if (alerts.Count > 0)
         {
             string text = string.Join("\n", alerts.Select(a => a.Text));
             SayGold(text, alerts[0].Up, alerts[0].Up ? "余额-钱袋满溢" : "余额-数金皱眉", true);
             PetEvent("gold.alert", string.Join(" ", alerts.Select(a => a.Kind)), quote.Price,
-                new Dictionary<string, string> { ["价格"] = quote.Price.ToString("0.00"), ["品种"] = quote.Variety }, said: text, important: true, ownReaction: true);
+                GoldEventValues(quote), said: text, important: true, ownReaction: true);
             goldAnnounced = quote.Price;
             return;
         }
@@ -362,7 +385,9 @@ public partial class MainWindow
         {
             goldAnnounced = quote.Price;
             string direction = move > 0 ? "涨" : "跌";
-            SayGold($"招行金价{direction}了 {Math.Abs(move):0.##}！{quote.Variety} 现在 {quote.Price:0.00} {quote.Unit}，今天 {quote.UpDown:+0.00;-0.00}（{quote.Percent:+0.00;-0.00}%）",
+            SayGold(bank
+                    ? $"招行金价{direction}了 {Math.Abs(move):0.##}！灵活买卖现在买入 {buyPrice:0.00}、卖出 {sellPrice:0.00} {quote.Unit}，今天 {quote.UpDown:+0.00;-0.00}（{quote.Percent:+0.00;-0.00}%）"
+                    : $"招行金价{direction}了 {Math.Abs(move):0.##}！{quote.Variety} 现在 {quote.Price:0.00} {quote.Unit}，今天 {quote.UpDown:+0.00;-0.00}（{quote.Percent:+0.00;-0.00}%）",
                 move > 0, move > 0 ? "余额-金袋叮当" : "余额-数金皱眉");
             return;
         }
@@ -371,7 +396,8 @@ public partial class MainWindow
         if (preferences.GoldChangeAlert && !ruled && !double.IsNaN(previous) && quote.Price != previous && GoldAlertAllowed)
         {
             double step = quote.Price - previous;
-            SayGold($"招行 {quote.Variety} {quote.Price:0.00} {quote.Unit} {(step > 0 ? "↑" : "↓")}{Math.Abs(step):0.00}（{local:HH:mm:ss}，今天 {quote.UpDown:+0.00;-0.00}）",
+            string arrow = $"{(step > 0 ? "↑" : "↓")}{Math.Abs(step):0.00}（{local:HH:mm:ss}，今天 {quote.UpDown:+0.00;-0.00}）";
+            SayGold(bank ? $"招行灵活买卖 买入 {buyPrice:0.00} / 卖出 {sellPrice:0.00} {quote.Unit} {arrow}" : $"招行 {quote.Variety} {quote.Price:0.00} {quote.Unit} {arrow}",
                 step > 0, null);
         }
     }
@@ -422,10 +448,10 @@ public partial class MainWindow
         if (rose) goldPercentUp = up; else goldPercentDown = down;
         preferences.GoldPercentSeen = $"{goldPercentKey}|{goldPercentUp}|{goldPercentDown}";
         SaveCompanion();
-        string line = $"招行{quote.Variety}今天已经{(rose ? "涨" : "跌")}了 {Math.Abs(quote.Percent):0.00}%（{quote.UpDown:+0.00;-0.00}），现在 {quote.Price:0.00} {quote.Unit}";
+        string now = GoldBankMode ? $"灵活买卖现在买入 {GoldBankBuy(quote.Price):0.00}、卖出 {GoldBankSell(quote.Price):0.00} {quote.Unit}" : $"现在 {quote.Price:0.00} {quote.Unit}";
+        string line = $"招行{quote.Variety}今天已经{(rose ? "涨" : "跌")}了 {Math.Abs(quote.Percent):0.00}%（{quote.UpDown:+0.00;-0.00}），{now}";
         SayGold(line, rose, rose ? "余额-金袋叮当" : "余额-数金皱眉");
-        PetEvent("gold.alert", rose ? "涨幅" : "跌幅", quote.Percent, new Dictionary<string, string>
-        { ["价格"] = quote.Price.ToString("0.00"), ["品种"] = quote.Variety, ["涨跌幅"] = quote.Percent.ToString("+0.00;-0.00") + "%" }, said: line, ownReaction: true);
+        PetEvent("gold.alert", rose ? "涨幅" : "跌幅", quote.Percent, GoldEventValues(quote, ("涨跌幅", quote.Percent.ToString("+0.00;-0.00") + "%")), said: line, ownReaction: true);
         return true;
     }
 
@@ -464,14 +490,14 @@ public partial class MainWindow
         string text = GoldCloseText(quote, local);
         bool up = quote.UpDown >= 0;
         SayGold(text, up, up ? "余额-金袋叮当" : "余额-数金皱眉");
-        PetEvent("gold.close", up ? "涨" : "跌", quote.UpDown, new Dictionary<string, string>
-        { ["价格"] = quote.Price.ToString("0.00"), ["变动"] = quote.UpDown.ToString("+0.00;-0.00"), ["品种"] = quote.Variety, ["单位"] = quote.Unit }, said: text, ownReaction: true);
+        PetEvent("gold.close", up ? "涨" : "跌", quote.UpDown, GoldEventValues(quote, ("变动", quote.UpDown.ToString("+0.00;-0.00"))), said: text, ownReaction: true);
     }
 
     private string GoldCloseText(GoldQuote quote, DateTime local)
     {
         var text = new StringBuilder($"今天收盘啦：招行 {quote.Variety} 收在 {quote.Price:0.00} {quote.Unit}，{(quote.UpDown >= 0 ? "涨" : "跌")}了 {Math.Abs(quote.UpDown):0.00}"
             + $"（{quote.Percent:+0.00;-0.00;0.00}%），最高 {quote.High:0.00}、最低 {quote.Low:0.00}。");
+        if (GoldBankMode) text.Append($"收盘时招行灵活买卖约买入 {GoldBankBuy(quote.Price):0.00}、卖出 {GoldBankSell(quote.Price):0.00}（之后招行还会按国际金价继续报价）。");
         if (GoldRangeForToday(local) is { } range)
         {
             string P(double v) => CompanionGoldForecast.Price(v);
@@ -569,7 +595,8 @@ public partial class MainWindow
     private string GoldSummary()
     {
         if (goldQuote is not { } q) return preferences.GoldWatch ? "鱼鱼还在去招行看金价的路上，等一下下～" : "金价监测在设置里关掉了哦（设置 → 互动与关怀 → 招商银行金价）。";
-        var text = new StringBuilder($"招行 {q.Variety}：{q.Price:0.00} {q.Unit}，今天 {q.UpDown:+0.00;-0.00}（{q.Percent:+0.00;-0.00}%），最高 {q.High:0.00}、最低 {q.Low:0.00}");
+        var text = new StringBuilder(GoldBankMode ? GoldBankLine(q) + "\n" : "");
+        text.Append($"{(GoldBankMode ? "金交所" : "招行")} {q.Variety}：{q.Price:0.00} {q.Unit}，今天 {q.UpDown:+0.00;-0.00}（{q.Percent:+0.00;-0.00}%），最高 {q.High:0.00}、最低 {q.Low:0.00}");
         if (goldToday.Count >= 2)
         {
             var first = goldToday[0];
@@ -664,9 +691,10 @@ public partial class MainWindow
             };
             return box;
         }
-        third.Children.Add(Caption("计划卖出价（高于时提醒）", 170));
+        bool bankShown = GoldBankMode;
+        third.Children.Add(Caption(bankShown ? "计划卖出价（卖出价高于时提醒）" : "计划卖出价（高于时提醒）", bankShown ? 200 : 170));
         third.Children.Add(Level(preferences.GoldAlertHigh, v => preferences.GoldAlertHigh = v));
-        third.Children.Add(Caption("计划买入价（低于时提醒）", 170));
+        third.Children.Add(Caption(bankShown ? "计划买入价（买入价低于时提醒）" : "计划买入价（低于时提醒）", bankShown ? 200 : 170));
         third.Children.Add(Level(preferences.GoldAlertLow, v => preferences.GoldAlertLow = v));
         var fourth = Row();
         fourth.Children.Add(Caption("其他到价提醒", 100));
@@ -686,6 +714,46 @@ public partial class MainWindow
         fourth.Children.Add(Caption("多个价位用空格隔开（最多 8 个），涨过或跌破都提醒", 330));
         page.Children.Add(new TextBlock { Text = "留空 = 不提醒。金价面板里也能改，并能看到离现价多远、按波动粗算的触及可能性。", FontSize = 11,
             Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+
+        // 招行黄金账户「灵活买卖」: the App's own buy / sell prices, worked out from Au99.99 (no public feed), aligned with the App by hand.
+        var bankNote = new TextBlock { FontSize = 11, Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        void ShowBank(string? result = null) => bankNote.Text = (result != null ? result + "\n" : "") + "现在：" + GoldBankRule() + "。"
+            + "招行 App 里的灵活买卖价是招行自己的实时报价：以金交所 Au99.99 为主，再加上点差（买入贵一点、卖出便宜一点），所以和 Au99.99 总差几块钱。"
+            + "招行没有公开这个报价，鱼鱼按 Au99.99 加点差算出来：打开招行 App →「黄金账户」→「灵活买卖」，把看到的买入价和卖出价填进来点「和 App 对齐」（填一个也行），"
+            + "以后就跟 App 对得上了，一般只差几毛钱，行情剧烈时会大一点。招行调整点差后再对一次。";
+        toggle("按招行 App「灵活买卖」的买入价 / 卖出价显示和提醒（招行黄金账户只做 Au99.99）：计划买入价看买入价，计划卖出价看卖出价，其他到价提醒看两者中间的价",
+            preferences.GoldBankPrice, v =>
+            {
+                preferences.GoldBankPrice = v;
+                goldHighArmed = goldLowArmed = true;
+                goldLevelState.Clear(); // the levels are watched on another price now
+                NotifyGoldViews();
+            });
+        var bankRow = Row();
+        TextBox AppPrice() => new() { Width = 90, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 2, 4, 2) };
+        static double Typed(TextBox box) => double.TryParse(box.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v > 0 && v < 1_000_000 ? v : 0;
+        var appBuy = AppPrice();
+        var appSell = AppPrice();
+        bankRow.Children.Add(Caption("App 上的买入价", 100));
+        bankRow.Children.Add(appBuy);
+        bankRow.Children.Add(Caption("卖出价", 50));
+        bankRow.Children.Add(appSell);
+        bool aligning = false;
+        bankRow.Children.Add(BigBlueFish.Deployment.ModernUI.Button("和 App 对齐", async () =>
+        {
+            if (aligning) return;
+            aligning = true;
+            bankNote.Text = "正在取 Au99.99 的最新价格……";
+            try
+            {
+                string result = await AlignGoldBank(Typed(appBuy), Typed(appSell));
+                if (GoldBankAligned && result.StartsWith("对齐好了", StringComparison.Ordinal)) appBuy.Text = appSell.Text = "";
+                ShowBank(result);
+            }
+            finally { aligning = false; }
+        }));
+        page.Children.Add(bankNote);
+        ShowBank();
         var fifth = Row();
         fifth.Children.Add(Caption("当日涨跌幅每到", 100));
         fifth.Children.Add(Choice(CompanionPreferences.GoldPercentSteps.Select(p => (p, p > 0 ? p.ToString("0.#", CultureInfo.InvariantCulture) + "%" : "不提醒")).ToList(),

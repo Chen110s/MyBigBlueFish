@@ -210,10 +210,43 @@ public partial class MainWindow
         Group("三、买卖参考", "帮你自己做决定的参考数据：你的计划价位、点差回本和历史价位。鱼鱼不做买卖推荐，买不买、什么时候买由你决定。");
         // 7. plan
         var planCard = Section("我的计划价位", "你自己定的价位：鱼鱼帮你盯着，到价提醒，并按波动粗算触及的可能性。买不买由你决定。");
+        // 招行灵活买卖: the App's buy / sell prices are Au99.99 plus the bank's spread; typed in once they line up with the App.
+        var bankRow = InputRow();
+        bankRow.Children.Add(Caption("招行 App「灵活买卖」现在的买入价"));
+        var appBuy = new TextBox { Width = 96, Padding = new Thickness(4, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+        var appSell = new TextBox { Width = 96, Padding = new Thickness(4, 2, 4, 2), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+        bankRow.Children.Add(appBuy);
+        bankRow.Children.Add(Caption("卖出价"));
+        bankRow.Children.Add(appSell);
+        var bankResult = new TextBlock { Foreground = GoldMuted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 0, 8) };
+        bool aligning = false;
+        string? bankMessage = null;
+        static double Typed(TextBox box) => double.TryParse(box.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v > 0 && v < 1_000_000 ? v : 0;
+        var alignButton = BigBlueFish.Deployment.ModernUI.Button("和 App 对齐", async () =>
+        {
+            if (aligning) return;
+            aligning = true;
+            bankResult.Text = "正在取 Au99.99 的最新价格……";
+            try
+            {
+                string result = await AlignGoldBank(Typed(appBuy), Typed(appSell));
+                if (result.StartsWith("对齐好了", StringComparison.Ordinal)) appBuy.Text = appSell.Text = "";
+                bankMessage = result;
+            }
+            finally { aligning = false; }
+            goldPanelView?.Invoke();
+        });
+        alignButton.Margin = new Thickness(6, 0, 0, 0);
+        bankRow.Children.Add(alignButton);
+        body.Children.Remove(bankRow);
+        body.Children.Insert(body.Children.IndexOf(planCard), bankRow);
+        body.Children.Insert(body.Children.IndexOf(planCard), bankResult);
         var planRow = InputRow();
-        planRow.Children.Add(Caption("计划买入价（低于时提醒）"));
+        var buyCaption = Caption("计划买入价（低于时提醒）");
+        planRow.Children.Add(buyCaption);
         planRow.Children.Add(NumberBox(() => preferences.GoldAlertLow, v => { preferences.GoldAlertLow = v; goldLowArmed = true; }));
-        planRow.Children.Add(Caption("计划卖出价（高于时提醒）"));
+        var sellCaption = Caption("计划卖出价（高于时提醒）");
+        planRow.Children.Add(sellCaption);
         planRow.Children.Add(NumberBox(() => preferences.GoldAlertHigh, v => { preferences.GoldAlertHigh = v; goldHighArmed = true; }));
         body.Children.Remove(planRow);
         body.Children.Insert(body.Children.IndexOf(planCard), planRow);
@@ -271,7 +304,8 @@ public partial class MainWindow
             // Scales down instead of being cut off when the window is narrower than the chart.
             chartHost.Child = new Viewbox { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left,
                 Child = BuildGoldTrend(chart, chart.Daily ? goldForecast : null, preferences.GoldAlertLow, preferences.GoldAlertHigh, GoldLevels(),
-                    chart.Daily ? GoldMovingAverage(chart.Points.Count) : null) };
+                    chart.Daily ? GoldMovingAverage(chart.Points.Count) : null, GoldBankMode
+                        ? (preferences.GoldBankBuyOffset, preferences.GoldBankSellOffset, (preferences.GoldBankBuyOffset + preferences.GoldBankSellOffset) / 2) : default) };
             chartNote.Text = chart.Note;
         }
 
@@ -286,11 +320,33 @@ public partial class MainWindow
             Brush Tone(double v) => v > 0 ? GoldUp : v < 0 ? GoldDown : GoldInk;
             spreadUnit.Text = unit;
             headline.Text = GoldTodayText(true);
+            bool bank = GoldBankMode;
+            double buyShift = bank ? preferences.GoldBankBuyOffset : 0, sellShift = bank ? preferences.GoldBankSellOffset : 0,
+                midShift = bank ? (preferences.GoldBankBuyOffset + preferences.GoldBankSellOffset) / 2 : 0;
+            buyCaption.Text = bank ? "计划买入价（招行买入价低于时提醒）" : "计划买入价（低于时提醒）";
+            sellCaption.Text = bank ? "计划卖出价（招行卖出价高于时提醒）" : "计划卖出价（高于时提醒）";
+            bankRow.Visibility = bankResult.Visibility = CompanionGoldBank.Applies(code) ? Visibility.Visible : Visibility.Collapsed;
+            if (!aligning)
+                bankResult.Text = (bankMessage != null ? bankMessage + "\n" : "") + "现在：" + GoldBankRule() + "。"
+                    + (bank ? "计划买入价看招行买入价，计划卖出价看招行卖出价，其他到价提醒看两者中间的价。"
+                        : "设置里关掉了「按招行 App 灵活买卖价显示和提醒」，下面都按金交所价。")
+                    + "招行灵活买卖价是招行自己的报价（金交所 Au99.99 加点差），没有公开数据，鱼鱼按这个规则算；在 App 里看到的价格填上面对一次就准了。";
             foreach (var refreshBox in boxes) refreshBox();
 
             // 1. quotes
             var rows = new List<IReadOnlyList<GoldCell>>();
             int selected = -1;
+            // the gold account's two prices first: Au99.99 plus the bank's spread
+            if (bank && goldAllQuotes.FirstOrDefault(x => x.Code == CompanionGoldBank.Code) is { } au)
+            {
+                double exchange = GoldBankBase(au);
+                string tag = GoldIndicativeNow() != null ? "（休市折算）" : GoldBankAligned ? "" : "（估算）";
+                GoldCell[] BankRow(string name, double value) => new GoldCell[] { new(name + tag, Strong: true),
+                    new(value.ToString("0.00", CultureInfo.InvariantCulture), Tone(au.UpDown), true), new(au.UpDown.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture), Tone(au.UpDown)),
+                    new(Pct(au.Percent), Tone(au.UpDown)), new("—", GoldMuted), new("—", GoldMuted), new("—", GoldMuted), new("—", GoldMuted), new("—", GoldMuted) };
+                rows.Add(BankRow("招行灵活买卖 买入", GoldBankBuy(exchange)));
+                rows.Add(BankRow("招行灵活买卖 卖出", GoldBankSell(exchange)));
+            }
             foreach (var (vc, _) in CompanionGoldFeed.Varieties)
             {
                 if (goldAllQuotes.FirstOrDefault(x => x.Code == vc) is not { } x) continue;
@@ -303,7 +359,8 @@ public partial class MainWindow
             }
             if (rows.Count == 0) rows.Add(new GoldCell[] { new(goldOffline ? "测试模式下不联网" : "正在获取招行行情……", GoldMuted) });
             quotes.Child = GoldTable(new[] { "品种", "最新价", "涨跌", "涨跌幅", "开盘", "昨收", "最高", "最低", "均价" }, new double[] { 180, 95, 80, 85, 85, 85, 85, 85, 0 }, rows, selected);
-            quoteNote.Text = goldStatus + " 黄金、铂金单位 元/克，白银 元/千克；均价是交易所当天的成交均价。" + GoldFeedNote();
+            quoteNote.Text = goldStatus + " 黄金、铂金单位 元/克，白银 元/千克；均价是交易所当天的成交均价。"
+                + (bank ? "「招行灵活买卖」两行是招行黄金账户的买入价、卖出价，按 Au99.99 加点差算出（规则见「我的计划价位」上方）。" : "") + GoldFeedNote();
 
             // 3. forecast
             if (f == null)
@@ -316,6 +373,7 @@ public partial class MainWindow
                 : $"基准：{(!f.LiveBase ? $"{f.BaseDate.Month} 月 {f.BaseDate.Day} 日收盘" : f.BaseNote.Length > 0 ? f.BaseNote : "招行现价")} {P(f.Base)} {unit}"
                     + (GoldIndicativeNow() is { } indicative ? $"（最后成交 {P(indicative.Last)}；{GoldIndicativeText(indicative)}；只是折算参考，开盘以招行报价为准）" : "")
                     + $"；日波动 {f.DailyVolatility * 100:0.00}%（近 3 年平均 {f.LongVolatility * 100:0.00}%）。" + f.Trend
+                    + (bank && f.Code == CompanionGoldBank.Code ? $"\n表里是金交所 Au99.99 的价格；招行灵活买卖的买入价约再 {CompanionGoldBank.Signed(buyShift)}，卖出价约再 {CompanionGoldBank.Signed(sellShift)}。" : "")
                     + (f.Pending ? $"\n{f.BaseDate.Month} 月 {f.BaseDate.Day} 日这个交易日还没收盘（夜盘算下一个交易日）：它的收盘看第一行，「下个交易日」是它之后的那个交易日。" : "")
                     + "\n" + goldHistoryStatus;
 
@@ -335,7 +393,7 @@ public partial class MainWindow
             }
 
             // 4. factors
-            var factors = CompanionGoldFactors.Rows(code, goldFactorBars, price, preferences.GoldSpread, f);
+            var factors = CompanionGoldFactors.Rows(code, goldFactorBars, price, GoldEffectiveSpread, f);
             factorCard.Child = GoldTable(new[] { "因素", "最新", "近 20 个交易日", "一般规律（经验）", "近 20 日的作用（按经验）" }, new double[] { 170, 170, 110, 0, 210 },
                 factors.Select(r => (IReadOnlyList<GoldCell>)new GoldCell[] { new(r.Name, Strong: true), new(r.Latest), new(r.Change), new(r.Rule, GoldMuted),
                     new((r.Lean > 0 ? "↑ " : r.Lean < 0 ? "↓ " : "· ") + r.Now, r.Lean > 0 ? GoldUp : r.Lean < 0 ? GoldDown : GoldInk) }));
@@ -367,7 +425,7 @@ public partial class MainWindow
             }
 
             // 6. spread
-            double spread = preferences.GoldSpread;
+            double spread = GoldEffectiveSpread;
             if (f == null || spread <= 0 || price <= 0)
                 spreadCard.Child = GoldTable(new[] { "点差成本" }, new double[] { 0 }, new[] { new GoldCell[] { new(spread <= 0 ? "在上面填好点差后，这里会算出回本价和涨过回本价的统计概率。" : "等推测算好再看。", GoldMuted) } });
             else
@@ -390,30 +448,38 @@ public partial class MainWindow
                     plans.Add(new GoldCell[] { new(name, buy ? GoldPlanBuy : GoldPlanSell, true), new($"{P(level)} {unit}"), new("等行情", GoldMuted), new("—"), new("—"), new("—") });
                     return;
                 }
-                double distance = level - price;
-                string reached = buy ? (price <= level ? "现价已在计划买入价以下" : goldLowArmed ? "到价会提醒" : "已提醒过，回到价位上方后重新生效")
-                    : (price >= level ? "现价已在计划卖出价以上" : goldHighArmed ? "到价会提醒" : "已提醒过，回到价位下方后重新生效");
+                // with the gold account's prices a planned buy is watched on the App's buy price, a planned sell on its sell price
+                double shift = buy ? buyShift : sellShift, now = Math.Round(price + shift, 2);
+                double distance = level - now;
+                string reached = buy ? (now <= level ? (bank ? "买入价已在计划买入价以下" : "现价已在计划买入价以下") : goldLowArmed ? "到价会提醒" : "已提醒过，回到价位上方后重新生效")
+                    : (now >= level ? (bank ? "卖出价已在计划卖出价以上" : "现价已在计划卖出价以上") : goldHighArmed ? "到价会提醒" : "已提醒过，回到价位下方后重新生效");
                 string Touch(int days) => f?.Row(days) is { } r && price > 0
-                    ? ((buy ? price <= level : price >= level) ? "已到" : $"{CompanionGoldFactors.ChanceTouch(r, price, level) * 100:0}%") : "—";
+                    ? ((buy ? now <= level : now >= level) ? "已到" : $"{CompanionGoldFactors.ChanceTouch(r, price, level - shift) * 100:0}%") : "—";
                 plans.Add(new GoldCell[] { new(name, buy ? GoldPlanBuy : GoldPlanSell, true), new($"{P(level)} {unit}"),
-                    new(price > 0 ? $"{distance:+0.00;-0.00;0.00}（{distance / price * 100:+0.0;-0.0;0.0}%）" : "—", Tone(distance)),
+                    new(price > 0 ? $"{distance:+0.00;-0.00;0.00}（{distance / now * 100:+0.0;-0.0;0.0}%）" : "—", Tone(distance)),
                     new(Touch(5)), new(Touch(21)), new(preferences.GoldWatch ? reached : "金价监测已关闭，不会提醒", GoldMuted) });
             }
             Plan("计划买入", preferences.GoldAlertLow, true);
             Plan("计划卖出", preferences.GoldAlertHigh, false);
             foreach (double level in GoldLevels())
             {
-                double distance = level - price;
-                string Touch(int days) => f?.Row(days) is { } r && price > 0 ? $"{CompanionGoldFactors.ChanceTouch(r, price, level) * 100:0}%" : "—";
+                double now = Math.Round(price + midShift, 2), distance = level - now;
+                string Touch(int days) => f?.Row(days) is { } r && price > 0 ? $"{CompanionGoldFactors.ChanceTouch(r, price, level - midShift) * 100:0}%" : "—";
                 plans.Add(new GoldCell[] { new("到价提醒", GoldAccent, true), new($"{P(level)} {unit}"),
-                    new(price > 0 ? $"{distance:+0.00;-0.00;0.00}（{distance / price * 100:+0.0;-0.0;0.0}%）" : "等行情", price > 0 ? Tone(distance) : GoldMuted),
+                    new(price > 0 ? $"{distance:+0.00;-0.00;0.00}（{distance / now * 100:+0.0;-0.0;0.0}%）" : "等行情", price > 0 ? Tone(distance) : GoldMuted),
                     new(Touch(5)), new(Touch(21)),
                     new(!preferences.GoldWatch ? "金价监测已关闭，不会提醒" : price <= 0 ? "等行情" : distance > 0 ? "涨到这个价时提醒" : "跌破这个价时提醒", GoldMuted) });
             }
             if (plans.Count == 0) plans.Add(new GoldCell[] { new("在上面填计划买入价、卖出价或其他到价提醒（留空 = 不设）", GoldMuted) });
-            planCard.Child = GoldTable(new[] { "计划", "价位", "距现价", "一周内触及（统计）", "一个月内触及（统计）", "提醒" }, new double[] { 110, 140, 170, 140, 150, 0 }, plans);
+            planCard.Child = GoldTable(new[] { "计划", "价位", bank ? "距招行现价" : "距现价", "一周内触及（统计）", "一个月内触及（统计）", "提醒" }, new double[] { 110, 140, 170, 140, 150, 0 }, plans);
             var planText = new StringBuilder("触及概率按模型的波动粗算期间内碰到这个价位的可能性（不考虑趋势），只作参考。");
-            if (preferences.GoldAlertLow > 0 && preferences.GoldAlertHigh > preferences.GoldAlertLow)
+            if (bank && preferences.GoldAlertLow > 0 && preferences.GoldAlertHigh > preferences.GoldAlertLow)
+            {
+                double gain = preferences.GoldAlertHigh - preferences.GoldAlertLow;
+                planText.Insert(0, $"如果按计划买入价买入、再按计划卖出价卖出（都是招行灵活买卖价，点差已经算在里面）：差价 {gain:+0.00;-0.00;0.00} {unit}"
+                    + $"（{gain / preferences.GoldAlertLow * 100:+0.0;-0.0;0.0}%）。");
+            }
+            else if (preferences.GoldAlertLow > 0 && preferences.GoldAlertHigh > preferences.GoldAlertLow)
             {
                 double gain = preferences.GoldAlertHigh - preferences.GoldAlertLow - Math.Max(0, spread);
                 planText.Insert(0, $"如果按计划价买入、再按计划价卖出：差价 {P(preferences.GoldAlertHigh - preferences.GoldAlertLow)}{(spread > 0 ? $"，扣点差后 {gain:+0.00;-0.00;0.00}" : "")} {unit}"
@@ -607,8 +673,10 @@ public partial class MainWindow
         return result;
     }
 
+    // The chart is in exchange prices. With the gold account's prices (shift) a planned price or level is drawn where the
+    // exchange price would make it, and labelled with the owner's own number.
     private FrameworkElement BuildGoldTrend(GoldChartData chart, GoldForecast? forecast, double planBuy, double planSell, IReadOnlyList<double> levels,
-        List<double>? average)
+        List<double>? average, (double Buy, double Sell, double Level) shift = default)
     {
         var points = chart.Points;
         bool daily = chart.Daily, even = chart.Even;
@@ -646,9 +714,10 @@ public partial class MainWindow
         double range = Math.Max(max - min, max * 0.002);
         // A planned price or an alert level is drawn when it is on the chart or close to it; it never stretches the scale far.
         bool Near(double level) => level > 0 && level > min - range * .25 && level < max + range * .25;
-        bool showBuy = Near(planBuy), showSell = Near(planSell);
-        var shownLevels = levels.Where(Near).ToList();
-        foreach (double level in shownLevels.Concat(showBuy ? new[] { planBuy } : Array.Empty<double>()).Concat(showSell ? new[] { planSell } : Array.Empty<double>()))
+        double buyAt = planBuy > 0 ? planBuy - shift.Buy : 0, sellAt = planSell > 0 ? planSell - shift.Sell : 0;
+        bool showBuy = Near(buyAt), showSell = Near(sellAt);
+        var shownLevels = levels.Select(level => (At: level - shift.Level, Label: level)).Where(l => Near(l.At)).ToList();
+        foreach (double level in shownLevels.Select(l => l.At).Concat(showBuy ? new[] { buyAt } : Array.Empty<double>()).Concat(showSell ? new[] { sellAt } : Array.Empty<double>()))
         {
             min = Math.Min(min, level);
             max = Math.Max(max, level);
@@ -706,15 +775,15 @@ public partial class MainWindow
             for (int i = 0; i < average.Count; i++) if (double.IsFinite(average[i])) ma.Points.Add(new Point(X(i), Y(average[i])));
             if (ma.Points.Count > 1) canvas.Children.Add(ma);
         }
-        void PlanLine(double price, Brush brush, string name, bool atRight)
+        void PlanLine(double at, double label, Brush brush, string name, bool atRight)
         {
-            double y = Y(price);
+            double y = Y(at);
             canvas.Children.Add(new Line { X1 = left, X2 = width - right, Y1 = y, Y2 = y, Stroke = brush, StrokeThickness = 1.2, StrokeDashArray = new DoubleCollection { 5, 4 } });
-            Label($"{name} {CompanionGoldForecast.Price(price)}", atRight ? width - right - 96 : left + 4, y - 16, brush);
+            Label($"{name} {CompanionGoldForecast.Price(label)}", atRight ? width - right - 96 : left + 4, y - 16, brush);
         }
-        foreach (double level in shownLevels) PlanLine(level, GoldMuted, "提醒", true);
-        if (showBuy) PlanLine(planBuy, GoldPlanBuy, "计划买入", false);
-        if (showSell) PlanLine(planSell, GoldPlanSell, "计划卖出", false);
+        foreach (var (at, label) in shownLevels) PlanLine(at, label, GoldMuted, "提醒", true);
+        if (showBuy) PlanLine(buyAt, planBuy, GoldPlanBuy, "计划买入", false);
+        if (showSell) PlanLine(sellAt, planSell, GoldPlanSell, "计划卖出", false);
 
         // Her own records are not joined across a pause (the market was shut, or she was not running).
         var stroke = points[^1].Price >= points[0].Price ? GoldUp : GoldDown;

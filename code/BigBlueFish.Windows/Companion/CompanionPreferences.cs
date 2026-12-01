@@ -119,6 +119,11 @@ internal sealed class CompanionPreferences
     public bool GoldCloseSummary { get; set; } = true;
     public string GoldCloseSummaryDate { get; set; } = "";
     public string GoldPercentSeen { get; set; } = "";
+    // 招行黄金账户「灵活买卖」: prices shown and alerted on as the App's buy / sell prices = Au99.99 + these offsets (元/克)
+    public bool GoldBankPrice { get; set; } = true;
+    public double GoldBankBuyOffset { get; set; } = CompanionGoldBank.DefaultBuyOffset;
+    public double GoldBankSellOffset { get; set; } = CompanionGoldBank.DefaultSellOffset;
+    public string GoldBankAligned { get; set; } = ""; // "yyyy-MM-dd HH:mm" when read off the App, "" = the bank's announced spread
     // 本地智能: the local model chats with the whale-girl persona and action library too
     public bool LocalPersona { get; set; } = true;
     // 帮我做事: commands in the chat box that open programs, search, type, press keys …
@@ -263,6 +268,8 @@ internal sealed class CompanionPreferences
                     s.GoldPercentAlert = GoldPercentStep(s.GoldPercentAlert);
                     s.GoldCloseSummaryDate ??= "";
                     s.GoldPercentSeen ??= "";
+                    (s.GoldBankBuyOffset, s.GoldBankSellOffset) = CompanionGoldBank.Sane(s.GoldBankBuyOffset, s.GoldBankSellOffset);
+                    s.GoldBankAligned ??= "";
                     s.TaskConfirm = Math.Clamp(s.TaskConfirm, 0, 2);
                     s.TaskSearchEngine = System.Linq.Enumerable.Any(CompanionTasks.Engines, e => e.Id == s.TaskSearchEngine) ? s.TaskSearchEngine : "bing";
                     s.TaskAliases = (s.TaskAliases ?? "").Replace("\r", "");

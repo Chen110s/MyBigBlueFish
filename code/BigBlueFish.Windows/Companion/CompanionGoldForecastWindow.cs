@@ -180,16 +180,19 @@ public partial class MainWindow
     {
         if (goldQuote is not { } q) return GoldSummary();
         string P(double v) => CompanionGoldForecast.Price(v);
-        var text = new StringBuilder($"招行 {q.Variety} 现在 {q.Price:0.00} {q.Unit}，今天 {q.UpDown:+0.00;-0.00;0.00}（{q.Percent:+0.00;-0.00;0.00}%），"
+        bool bank = GoldBankMode && q.Code == CompanionGoldBank.Code;
+        UpdateGoldForecast();
+        var text = new StringBuilder(bank ? GoldBankLine(q) + "\n" : "");
+        text.Append($"{(bank ? "金交所" : "招行")} {q.Variety} 现在 {q.Price:0.00} {q.Unit}，今天 {q.UpDown:+0.00;-0.00;0.00}（{q.Percent:+0.00;-0.00;0.00}%），"
             + $"开盘 {q.Open:0.00}、最高 {q.High:0.00}、最低 {q.Low:0.00}");
         text.Append(GoldMarketNote());
-        UpdateGoldForecast();
         if (GoldIndicativeNow() is { } indicative)
             text.Append("\n休市参考：").Append(GoldIndicativeText(indicative)).Append("。只是折算，开盘以招行报价为准。");
         if (goldForecast is { } f && q.Code == preferences.GoldVariety)
         {
             var s = CompanionGoldForecast.Session(f, f.LiveBase ? f.Base : q.Price, DateTime.Now);
-            text.Append($"\n{s.Label}预计：按近期波动，约 68% 的情况在 {P(s.Low68)}～{P(s.High68)}，约 95% 在 {P(s.Low95)}～{P(s.High95)}。");
+            text.Append($"\n{s.Label}预计{(bank ? "（金交所价）" : "")}：按近期波动，约 68% 的情况在 {P(s.Low68)}～{P(s.High68)}，约 95% 在 {P(s.Low95)}～{P(s.High95)}。");
+            if (bank) text.Append($"招行买入价约再 {CompanionGoldBank.Signed(preferences.GoldBankBuyOffset)}，卖出价约再 {CompanionGoldBank.Signed(preferences.GoldBankSellOffset)}。");
         }
         else text.Append("\n今天的预计还在准备（要先读历史日线），过一会儿再问我～");
         string moves = CompanionGoldFactors.DayMoves(preferences.GoldVariety, goldFactorBars);
@@ -250,6 +253,8 @@ public partial class MainWindow
             text.Append($"\n{session.Label}：{P(session.Low68)}～{P(session.High68)}");
             foreach (var r in f.Rows) text.Append($"\n{r.Label}：{P(r.Low68)}～{P(r.High68)}");
         }
+        if (GoldBankMode && f.Code == CompanionGoldBank.Code)
+            text.Append($"\n这些是金交所 Au99.99 的价格；招行灵活买卖的买入价约再 {CompanionGoldBank.Signed(preferences.GoldBankBuyOffset)}，卖出价约再 {CompanionGoldBank.Signed(preferences.GoldBankSellOffset)}。");
         text.Append('\n').Append(f.Trend);
         string brief = CompanionGoldFactors.Brief(f.Code, goldFactorBars);
         if (brief.Length > 0) text.Append('\n').Append(brief);
