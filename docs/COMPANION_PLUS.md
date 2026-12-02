@@ -2,7 +2,7 @@
 
 本仓库基于 [Bai-Cute/big-blue-fish-desktop-pet](https://github.com/Bai-Cute/big-blue-fish-desktop-pet) 的 v1.0.5（Apache License 2.0）修改。原作者的代码、动画素材（来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)，MIT）、许可文件和第三方声明均保持不变；下面列出本仓库新增和修改的内容。
 
-修改后的程序在设置页左侧显示版本号 `1.0.5-companion.27`（构建时传入 `-p:InformationalVersion=1.0.5-companion.27`）。所有新增数据都只保存在本机安装目录的 `data\` 中，不上传。
+修改后的程序在设置页左侧显示版本号 `1.0.5-companion.28`（构建时传入 `-p:InformationalVersion=1.0.5-companion.28`）。所有新增数据都只保存在本机安装目录的 `data\` 中，不上传。
 
 ## 一、沿屏幕四周爬行
 
@@ -15,7 +15,7 @@
 
 ## 二、互动
 
-- **右键菜单两级**（第二十七版）：第一级只有「聊天」「照顾鱼鱼」「小游戏」「招行金价」「动作与显示」五组和「设置」「隐藏桌宠」，鼠标移到组上展开第二级：聊天（和鱼鱼聊天、碎碎念一句、帮我做事…、DeepSeek 网页版…、天气、吐字测试）、照顾鱼鱼（喂食…、陪鱼鱼玩…、专注、提醒事项…）、小游戏（井字棋、五子棋、猜拳、捉迷藏）、招行金价（报价、金价面板…）、动作与显示（沿屏幕爬一圈、键鼠陪伴、动作库…、置顶 / 取消置顶）。点在第二级里不会把菜单关掉。下文说的「右键某某」都在对应的组里。
+- **右键菜单两级**（第二十七版）：第一级只有「聊天」「照顾鱼鱼」「小游戏」「招行金价」「动作与显示」五组和「设置」「隐藏桌宠」，鼠标移到组上展开第二级：聊天（和鱼鱼聊天、碎碎念一句、帮我做事…、DeepSeek 网页版…、天气、吐字测试）、照顾鱼鱼（喂食…、陪鱼鱼玩…、专注、提醒事项…）、小游戏（井字棋、五子棋、猜拳、捉迷藏）、招行金价（报价、金价面板…）、动作与显示（沿屏幕爬一圈、键鼠陪伴、动作库…、置顶 / 取消置顶）。点在第二级里不会把菜单关掉。第一级还有单独的「大小（100%）…」（第二十八版）：打开一个小面板，直接输入 50–200 的百分比（也可以写「1.5」「1.5倍」「120%」，全角也行），按回车或点「应用」；「−」「+」、方向键 ↑ ↓ 和鼠标滚轮每次 5%，还有 50% / 75% / 100% / 125% / 150% / 200% 几个快捷按钮；超出范围按最近的边界算并说明。改大小时她脚下的位置不变；和 设置 → 陪伴与外观 的「缩放」是同一个值；还是一颗蛋时没有这一项。下文说的「右键某某」都在对应的组里。
 
 - **双击聊天**：双击鱼鱼弹出输入框（Enter 发送，Shift+Enter 换行，Esc 收起），多轮回答显示在气泡中。
 - **联网聊天**（设置 → 互动与关怀 → 聊天与记忆）：选「OpenRouter 免费模型」（默认）或「DeepSeek 官方 API（付费）」，填入对应的 Key。OpenRouter：在 openrouter.ai 注册免费账号、建一个 Key，不用充值；按顺序试 `deepseek/deepseek-v4-flash:free`、`google/gemma-4-31b-it:free`、`nvidia/nemotron-3-ultra-550b-a55b:free`（可改），哪个现在没有服务商提供或出错就跳过一阵子（2026 年 11 月时 DeepSeek 的几个免费版都没有服务商，所以实际先用 Gemma 4），免费次数每天约 50 次、每分钟 20 次（UTC 零点重置），用完当天换回本地模型；OpenRouter 隐私设置不允许免费模型时会提示去 openrouter.ai/settings/privacy 打开。DeepSeek 官方 API：`https://api.deepseek.com/chat/completions`，默认 `deepseek-flash`、关闭深度思考。每句话都流式显示；没网或 12 秒内没开始回答时，这一句改由本地模型回答，3 分钟内都用本地模型再自动重试；Key 不对、欠费时一直用本地模型并写明原因，改好后点「测试连接」恢复（测试会显示今天已用的免费次数和每个模型现在能不能用）。聊天框下方显示现在是「联网 · OpenRouter（模型）」还是「本地模型」。两家都不使用 DeepSeek 网页版：网页版的用户协议不允许用程序自动操作。
@@ -286,7 +286,7 @@
 
 - **新的鱼鱼是一颗蛋**：第一次运行（`data\bond.json` 还不存在）时，桌面上是一颗淡蓝色带斑点的蛋（程序自己画的，不是素材），时不时轻轻晃一下。蛋只能喂食：右键只有「喂食…」「设置」「隐藏桌宠」，点蛋它会晃一晃并提示喂食，双击不会打开聊天；蛋不说话、不爬、不走动，也不报金价、不提醒喝水（你自己设的提醒照常）。
 - **喂饱就孵化**：蛋从饱腹 0 开始，喂食不会被拒绝、也不会挑口味，饱腹不随时间下降；到 40 蛋壳裂开一道小缝，到 75 裂缝变长，喂到 100 马上孵化：蛋剧烈晃动、裂缝绕一圈，上半个蛋壳在一道闪光里飞走，鱼鱼行着礼出现，剩下的半个蛋壳慢慢淡去。
-- **孵出来是最小的**：孵化时缩放是 50%（设置里缩放的最小值），之后她开着的时候每 1 分钟长 1%，50 分钟长到 100%；长到 60%、70%、80%、90% 时偶尔说一句，长到 100% 时开心地跳一下。长大时脚下的位置不变；被拖着、在爬、在飞、藏在屏幕边时，这一步等她停下来再长。长大过程中在「陪伴与外观」里拖动缩放，她就停在你选的大小。
+- **孵出来是最小的**：孵化时缩放是 50%（设置里缩放的最小值），之后她开着的时候每 1 分钟长 1%，50 分钟长到 100%；长到 60%、70%、80%、90% 时偶尔说一句，长到 100% 时开心地跳一下。长大时脚下的位置不变；被拖着、在爬、在飞、藏在屏幕边时，这一步等她停下来再长。长大过程中用右键「大小…」或在「陪伴与外观」里改缩放，她就停在你选的大小。
 - **以前的鱼鱼不受影响**：已经有 `bond.json`（以前养着的、导入的旧数据、恢复的记忆）就是长大了的。设置 → 互动与关怀 →「鱼鱼的心意」显示现在是蛋、正在长大（百分比）还是已经长大，并有「重新从蛋开始」（饱腹清零、变回蛋，好感度、记忆、提醒都不变）。
 - **数据**：`bond.json` 的 `Stage`（`Egg` / `Young` / `Grown`）、`Growth`（50–100）、`GrowthScale`、`HatchedUtc`；大小本身仍是 `preferences.json` 的 `Scale`。
 
@@ -295,7 +295,7 @@
 与上游相同，需要 Windows x64 和 .NET 10 SDK。无MCP版：
 
 ```powershell
-dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.27
+dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p:Platform=x64 -p:CompanionEdition=Safe -p:CompanionInputMode=Ocr -p:RestoreLockedMode=true -p:InformationalVersion=1.0.5-companion.28
 ```
 
 把 `code/BigBlueFish.Windows/bin/x64/Release/net10.0-windows10.0.26100.0/` 中的 `BigBlueFish.dll`、`BigBlueFish.pdb` 替换到已安装的官方 v1.0.5 程序目录即可（请先备份原文件）。
@@ -330,6 +330,7 @@ dotnet build ./code/BigBlueFish.Windows/BigBlueFish.Windows.csproj -c Release -p
 | `CompanionGomoku.cs` | 五子棋规则与三档走法：棋形打分（进攻 + 防守）、连续冲四的必胜搜索、多看一步 |
 | `CompanionGomokuWindow.cs` | 五子棋棋盘面板：猜拳定先手（执黑）、落子与预览、她的思考（后台）与点评、胜负反应和战绩、聊天里「来下五子棋」 |
 | `CompanionGrowth.cs` | 从蛋开始长大：画出来的蛋（晃动、裂缝、孵化）、只能喂食、喂饱孵化、每分钟长 1%、重新从蛋开始 |
+| `CompanionSize.cs` | 右键「大小…」：输入百分比（也认倍数和全角）、± 5%、快捷大小，脚下位置不变；长大途中改大小就停在那个大小 |
 | `CompanionTicTacToeWindow.cs` | 井字棋棋盘面板：猜拳定先手、落子与数字键、她的思考与点评、胜负反应和战绩、聊天里「来下井字棋」 |
 | `CompanionReminders.cs` | 定时提醒（中文时间解析、持久化、提醒面板） |
 | `CompanionGame.cs` | 游戏识别与陪玩 |

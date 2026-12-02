@@ -391,7 +391,7 @@ public partial class MainWindow
         if (growthPending == 0 || dragging || crawl != null || coast != null || targetMove != null || edgeHide != null || exitAnimation) return;
         if (bond.GrowthScale > 0 && Math.Abs(preferences.Scale - bond.GrowthScale) > .005)
         {
-            // the owner moved the size slider: that is her size now
+            // the owner moved the size slider in the settings: that is her size now
             bond.Stage = CompanionGrowth.Grown;
             bond.Growth = 100;
             growthPending = 0;
@@ -416,15 +416,8 @@ public partial class MainWindow
     // A new size that keeps her feet where they were.
     private void ApplyGrowthScale(double scale)
     {
-        double bottom = Top + Height, center = Left + Width / 2;
-        preferences.Scale = scale;
         bond.GrowthScale = scale;
-        ApplyCompanionScale(false);
-        Left = center - Width / 2;
-        Top = bottom - Height;
-        ClampCompanion();
-        anchor = new Point(Left, Top);
-        SaveCompanion();
+        ResizeKeepingFeet(scale);
     }
 
     // Out of everything that moves her about or covers her before she turns back into an egg.
@@ -464,7 +457,7 @@ public partial class MainWindow
     {
         CompanionGrowth.Egg => $"现在还是一颗蛋：饱腹 {bond.Fullness:0}/100，喂饱就会孵出来。",
         CompanionGrowth.Young => $"鱼鱼正在长大：现在 {bond.Growth:0}%（她开着的时候每 1 分钟长 1%，长到 100% 就长大啦）。"
-            + "在「陪伴与外观」里拖动缩放，她就停在你选的大小。",
+            + "右键「大小…」或在「陪伴与外观」里改缩放，她就停在你选的大小。",
         _ => "鱼鱼已经长大啦。"
     };
 }

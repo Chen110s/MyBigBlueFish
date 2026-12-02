@@ -75,7 +75,9 @@ public partial class MainWindow
         string TopmostGlyph() => preferences.AlwaysOnTop ? "\uE77A" : "\uE718";
         var topmostItem = Item(TopmostHeader(), TopmostGlyph(), () => SetAlwaysOnTop(!preferences.AlwaysOnTop, true));
         var motionGroup = Group("动作与显示", "\uE805", crawlItem, keyMouseItem, libraryItem, topmostItem);
-        // first level: an egg only has its own feeding entry; settings and hiding always
+        // first level: her size on its own (typed in), an egg only has its own feeding entry; settings and hiding always
+        var sizeItem = Item("大小…", "\uE71E", () => Later(ShowSizePanel));
+        companionContextMenu.Items.Add(sizeItem);
         var eggFeedItem = Item("喂食…", "\uE719", () => Later(ShowFeedPanel));
         companionContextMenu.Items.Add(eggFeedItem);
         var settings = Item("设置", "\uE713", OpenCompanionSettings);
@@ -89,6 +91,8 @@ public partial class MainWindow
             bool egg = EggActive;
             foreach (var group in groups) group.Visibility = egg ? Visibility.Collapsed : Visibility.Visible;
             eggFeedItem.Visibility = egg ? Visibility.Visible : Visibility.Collapsed;
+            sizeItem.Visibility = egg ? Visibility.Collapsed : Visibility.Visible;
+            sizeItem.Header = $"大小（{CompanionSize.Percent(preferences.Scale)}%）…";
             eggFeedItem.Header = $"喂食…（蛋宝宝 饱腹 {Fullness():0}/100）";
             crawlItem.Header = CrawlMenuHeader;
             topmostItem.Header = TopmostHeader();
@@ -106,7 +110,7 @@ public partial class MainWindow
             keyMouseItem.Header = KeyMouseActive ? "关闭键鼠陪伴" : "键鼠陪伴（跟着键盘鼠标动）";
             keyMouseItem.IsEnabled = !PuppetActive && (KeyMouseActive || KeyMouseAvailable);
             crawlItem.IsEnabled = !PuppetActive && !KeyMouseActive;
-            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, gomokuItem, rpsItem, seekItem, focusItem, remindItem }) item.IsEnabled = !PuppetActive;
+            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, gomokuItem, rpsItem, seekItem, focusItem, remindItem, sizeItem }) item.IsEnabled = !PuppetActive;
         };
     }
 

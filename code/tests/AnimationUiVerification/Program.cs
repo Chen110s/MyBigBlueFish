@@ -127,7 +127,7 @@ internal static class Program
     {
         var menu=(ContextMenu)Read(w,"companionContextMenu");
         var items=menu.Items.Cast<MenuItem>().ToArray();
-        Check(items.Select(i=>i.Header?.ToString()).SequenceEqual(new[]{"聊天","照顾鱼鱼","小游戏","招行金价","动作与显示","喂食…","设置","隐藏桌宠"})&&items[0].Items.Cast<MenuItem>().Select(i=>i.Header?.ToString()).SequenceEqual(new[]{"和鱼鱼聊天","碎碎念一句","帮我做事…","DeepSeek 网页版…","天气","吐字测试"}),"pet menu groups its actions in two levels");
+        Check(items.Select(i=>i.Header?.ToString()).SequenceEqual(new[]{"聊天","照顾鱼鱼","小游戏","招行金价","动作与显示","大小…","喂食…","设置","隐藏桌宠"})&&items[0].Items.Cast<MenuItem>().Select(i=>i.Header?.ToString()).SequenceEqual(new[]{"和鱼鱼聊天","碎碎念一句","帮我做事…","DeepSeek 网页版…","天气","吐字测试"}),"pet menu groups its actions in two levels");
         menu.IsOpen=true;Pump(120);menu.UpdateLayout();
         var dismissal=Read(w,"companionMenuDismissal");
         Check(Property<bool>(dismissal,"IsListening"),"outside-click observer attaches only while menu is open");
