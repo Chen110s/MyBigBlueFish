@@ -84,15 +84,6 @@ public partial class MainWindow
         if (companionReady && !exitAnimation && !companionClosed) PlayIdle();
     }
 
-    // The element that holds her clip (the sprite host around videoImage).
-    private UIElement? SpriteHostElement()
-    {
-        if (videoImage == null) return null;
-        FrameworkElement element = videoImage;
-        while (element.Parent is FrameworkElement parent && parent != companionLayout) element = parent;
-        return element;
-    }
-
     // CareTick: switch it back on after a restart once she has greeted.
     private void KeyMouseTick()
     {

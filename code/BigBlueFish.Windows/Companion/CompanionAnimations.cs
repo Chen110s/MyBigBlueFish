@@ -57,6 +57,7 @@ public partial class MainWindow
         companionReady = true;
         string? welcome = null;
         if (PuppetActive) PlayAnimation(animationPolicy.Find("待机呼吸休闲"), "PuppetIdle");
+        else if (EggActive) { PlayIdle(); ShowEgg(); } // a new pet: an egg until it is fed full
         else { welcome = WelcomeText(DateTime.Now); PlayAnimation(animationPolicy.Find("女仆屈膝礼仪"), "Startup"); ShowGreetingNotice(welcome); }
         File.WriteAllText("ready.status", "ready");
         PetEvent("startup", said: welcome, ownReaction: welcome != null);
@@ -167,6 +168,7 @@ public partial class MainWindow
     private void ClickAnimation()
     {
         if (PuppetActive || !companionReady || exitAnimation) return;
+        if (EggActive) { EggPoked(); return; } // the egg rocks
         if (EdgeClick()) return; // peeking from an edge: come back (or found in 捉迷藏)
         if (SneakCaught()) return; // caught sneaking a snack
         CancelMovement();

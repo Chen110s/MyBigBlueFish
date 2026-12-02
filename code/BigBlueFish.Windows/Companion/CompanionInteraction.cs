@@ -262,7 +262,7 @@ public partial class MainWindow
         dragSamples.Clear();
         fxStretch.Matrix = Matrix.Identity;
         double speed = Math.Sqrt(vx * vx + vy * vy);
-        if (KeyMouseActive) return false; // 键鼠陪伴: she stays at her desk, no flight and no hiding at an edge
+        if (KeyMouseActive || EggActive) return false; // 键鼠陪伴: she stays at her desk; an egg is not thrown about
         if (TryEdgeHide()) // dropped (or flung) off every screen
         {
             PublishMcpInteraction("drag_end", new { Left, Top, cancelled = false });

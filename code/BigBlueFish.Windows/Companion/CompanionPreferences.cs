@@ -169,6 +169,7 @@ internal sealed class CompanionPreferences
     public bool Sneaking { get; set; } = true;
     public bool PlayInvites { get; set; } = true;
     public int TicTacToeLevel { get; set; } = 1; // 井字棋: 0 让着你 · 1 认真 · 2 绝不输
+    public int GomokuLevel { get; set; } = 1;    // 五子棋: 0 入门 · 1 认真 · 2 高手
     // 键鼠陪伴 (KuroCat's 大肥鱼): on / off, keyboard "65" or "108", keycap bubbles, the tail helping out
     public bool KeyMouse { get; set; }
     public string KeyMouseBoard { get; set; } = "65";
@@ -287,6 +288,7 @@ internal sealed class CompanionPreferences
                     s.ScoreBest = Math.Max(0, s.ScoreBest);
                     s.BubbleFont = s.BubbleFont == "candy" ? "candy" : "";
                     s.TicTacToeLevel = Math.Clamp(s.TicTacToeLevel, 0, 2);
+                    s.GomokuLevel = Math.Clamp(s.GomokuLevel, 0, 2);
                     s.KeyMouseBoard = s.KeyMouseBoard == "108" ? "108" : "65";
                     s.PetOpacity = Math.Clamp(s.PetOpacity, 20, 100);
                     s.HealKey = Math.Clamp(s.HealKey, 0, 255);

@@ -24,93 +24,72 @@ public partial class MainWindow
             Foreground = new SolidColorBrush(Color.FromRgb(80, 96, 152)),
             VerticalAlignment = VerticalAlignment.Center
         };
-        var settings = new MenuItem { Header = "设置" };
-        settings.Icon = Icon("\uE713");
-        settings.Click += (_, _) => { companionContextMenu.IsOpen = false; OpenCompanionSettings(); };
-        var weather = new MenuItem { Header = "天气" };
-        weather.Icon = Icon("\uE706");
-        weather.Click += async (_, _) => { companionContextMenu.IsOpen = false; await SpeakCompanionWeather(); };
-        companionContextMenu.Items.Add(settings);
-        companionContextMenu.Items.Add(weather);
-        var test = new MenuItem { Header = "吐字测试" };
-        test.Icon = Icon("\uE8F2");
-        test.Click += async (_, _) => { companionContextMenu.IsOpen = false; await SpeakCompanionTest(); };
-        companionContextMenu.Items.Add(test);
-        var crawlItem = new MenuItem { Header = "沿屏幕爬一圈" };
-        crawlItem.Icon = Icon("\uE805");
-        crawlItem.Click += (_, _) => { companionContextMenu.IsOpen = false; ToggleCrawlFromMenu(); };
-        companionContextMenu.Items.Add(crawlItem);
+        MenuItem Item(string header, string glyph, Action click)
+        {
+            var item = new MenuItem { Header = header, Icon = Icon(glyph) };
+            item.Click += (_, _) => { companionContextMenu.IsOpen = false; click(); };
+            return item;
+        }
+        // A group of items under one entry (a second level), so the first level stays short.
+        MenuItem Group(string header, string glyph, params MenuItem[] items)
+        {
+            var group = new MenuItem { Header = header, Icon = Icon(glyph) };
+            foreach (var item in items) group.Items.Add(item);
+            companionContextMenu.Items.Add(group);
+            return group;
+        }
         // Panels open after the menu has closed, so they keep the keyboard focus.
         void Later(Action action) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, action);
-        var chatItem = new MenuItem { Header = "和鱼鱼聊天" };
-        chatItem.Icon = Icon("\uE8BD");
-        chatItem.Click += (_, _) =>
-        {
-            companionContextMenu.IsOpen = false;
-            Later(() => { if (!TryOpenChat()) Say(preferences.ChatEnabled ? "鱼鱼现在不方便聊天呢～" : "聊天功能在设置里关掉了哦～"); });
-        };
-        companionContextMenu.Items.Add(chatItem);
-        var whisperItem = new MenuItem { Header = "碎碎念一句" };
-        whisperItem.Icon = Icon("\uE76E");
-        whisperItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(() => { if (Whisper(null)) ScheduleWhisper(DateTime.UtcNow); }); };
-        companionContextMenu.Items.Add(whisperItem);
-        var taskItem = new MenuItem { Header = "帮我做事…" };
-        taskItem.Icon = Icon("\uE945");
-        taskItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowTaskHelp); };
-        companionContextMenu.Items.Add(taskItem);
-        var feedItem = new MenuItem { Header = "喂食…" };
-        feedItem.Icon = Icon("\uE719");
-        feedItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowFeedPanel); };
-        companionContextMenu.Items.Add(feedItem);
-        var playItem = new MenuItem { Header = "陪鱼鱼玩…" };
-        playItem.Icon = Icon("\uE7FC");
-        playItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowPlayPanel); };
-        companionContextMenu.Items.Add(playItem);
-        var keyMouseItem = new MenuItem { Header = "键鼠陪伴" };
-        keyMouseItem.Icon = Icon("\uE765");
-        keyMouseItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ToggleKeyMouse); };
-        companionContextMenu.Items.Add(keyMouseItem);
-        var tttItem = new MenuItem { Header = "井字棋" };
-        tttItem.Icon = Icon("\uE8A9");
-        tttItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowTicTacToe); };
-        companionContextMenu.Items.Add(tttItem);
-        var focusItem = new MenuItem { Header = $"专注 {preferences.FocusMinutes} 分钟" };
-        focusItem.Icon = Icon("\uE916");
-        focusItem.Click += (_, _) => { companionContextMenu.IsOpen = false; ToggleFocus(); };
-        companionContextMenu.Items.Add(focusItem);
-        var remindItem = new MenuItem { Header = "提醒事项…" };
-        remindItem.Icon = Icon("\uE823");
-        remindItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowReminderPanel); };
-        companionContextMenu.Items.Add(remindItem);
+
+        // 聊天
+        var chatItem = Item("和鱼鱼聊天", "\uE8BD", () => Later(() => { if (!TryOpenChat()) Say(preferences.ChatEnabled ? "鱼鱼现在不方便聊天呢～" : "聊天功能在设置里关掉了哦～"); }));
+        var whisperItem = Item("碎碎念一句", "\uE76E", () => Later(() => { if (Whisper(null)) ScheduleWhisper(DateTime.UtcNow); }));
+        var taskItem = Item("帮我做事…", "\uE945", () => Later(ShowTaskHelp));
+        var deepSeekItem = Item("DeepSeek 网页版…", "\uE774", () => Later(ShowDeepSeekWeb));
+        var weather = new MenuItem { Header = "天气", Icon = Icon("\uE706") };
+        weather.Click += async (_, _) => { companionContextMenu.IsOpen = false; await SpeakCompanionWeather(); };
+        var test = new MenuItem { Header = "吐字测试", Icon = Icon("\uE8F2") };
+        test.Click += async (_, _) => { companionContextMenu.IsOpen = false; await SpeakCompanionTest(); };
+        var chatGroup = Group("聊天", "\uE8BD", chatItem, whisperItem, taskItem, deepSeekItem, weather, test);
+        // 照顾
+        var feedItem = Item("喂食…", "\uE719", () => Later(ShowFeedPanel));
+        var playItem = Item("陪鱼鱼玩…", "\uE7FC", () => Later(ShowPlayPanel));
+        var focusItem = Item($"专注 {preferences.FocusMinutes} 分钟", "\uE916", ToggleFocus);
+        var remindItem = Item("提醒事项…", "\uE823", () => Later(ShowReminderPanel));
+        var careGroup = Group("照顾鱼鱼", "\uE719", feedItem, playItem, focusItem, remindItem);
+        // 小游戏
+        var tttItem = Item("井字棋", "\uE8A9", () => Later(ShowTicTacToe));
+        var gomokuItem = Item("五子棋", "\uE80A", () => Later(ShowGomoku));
+        var rpsItem = Item("猜拳", "\uE768", () => Later(ShowRpsPanel));
+        var seekItem = Item("捉迷藏", "\uE721", () => Later(StartHideAndSeek));
+        var gameGroup = Group("小游戏", "\uE7FC", tttItem, gomokuItem, rpsItem, seekItem);
+        // 招行金价
+        var goldItem = Item("招行金价", "\uE9D2", () => _ = SayGoldNow());
+        var goldPanelItem = Item("金价面板…", "\uE8A5", () => Later(ShowGoldPanel));
+        var goldGroup = Group("招行金价", "\uE9D2", goldItem, goldPanelItem);
+        // 动作与显示
+        var crawlItem = Item("沿屏幕爬一圈", "\uE805", ToggleCrawlFromMenu);
+        var keyMouseItem = Item("键鼠陪伴", "\uE765", () => Later(ToggleKeyMouse));
+        var libraryItem = Item("动作库…", "\uE8FD", () => Later(ShowActionLibrary));
         string TopmostHeader() => preferences.AlwaysOnTop ? "取消置顶" : "置顶显示";
         string TopmostGlyph() => preferences.AlwaysOnTop ? "\uE77A" : "\uE718";
-        var topmostItem = new MenuItem { Header = TopmostHeader() };
-        topmostItem.Icon = Icon(TopmostGlyph());
-        topmostItem.Click += (_, _) => { companionContextMenu.IsOpen = false; SetAlwaysOnTop(!preferences.AlwaysOnTop, true); };
-        companionContextMenu.Items.Add(topmostItem);
-        var goldItem = new MenuItem { Header = "招行金价" };
-        goldItem.Icon = Icon("\uE9D2");
-        goldItem.Click += (_, _) => { companionContextMenu.IsOpen = false; _ = SayGoldNow(); };
-        companionContextMenu.Items.Add(goldItem);
-        var goldPanelItem = new MenuItem { Header = "金价面板…" };
-        goldPanelItem.Icon = Icon("\uE8A5");
-        goldPanelItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowGoldPanel); };
-        companionContextMenu.Items.Add(goldPanelItem);
-        var deepSeekItem = new MenuItem { Header = "DeepSeek 网页版…" };
-        deepSeekItem.Icon = Icon("\uE774");
-        deepSeekItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowDeepSeekWeb); };
-        companionContextMenu.Items.Add(deepSeekItem);
-        var libraryItem = new MenuItem { Header = "动作库…" };
-        libraryItem.Icon = Icon("\uE8FD");
-        libraryItem.Click += (_, _) => { companionContextMenu.IsOpen = false; Later(ShowActionLibrary); };
-        companionContextMenu.Items.Add(libraryItem);
-        var hide = new MenuItem { Header = "隐藏桌宠" };
-        hide.Icon = Icon("\uE8A7");
-        hide.Click += (_, _) => { companionContextMenu.IsOpen = false; HideCompanion(); };
+        var topmostItem = Item(TopmostHeader(), TopmostGlyph(), () => SetAlwaysOnTop(!preferences.AlwaysOnTop, true));
+        var motionGroup = Group("动作与显示", "\uE805", crawlItem, keyMouseItem, libraryItem, topmostItem);
+        // first level: an egg only has its own feeding entry; settings and hiding always
+        var eggFeedItem = Item("喂食…", "\uE719", () => Later(ShowFeedPanel));
+        companionContextMenu.Items.Add(eggFeedItem);
+        var settings = Item("设置", "\uE713", OpenCompanionSettings);
+        companionContextMenu.Items.Add(settings);
+        var hide = Item("隐藏桌宠", "\uE8A7", HideCompanion);
         companionContextMenu.Items.Add(hide);
+        var groups = new[] { chatGroup, careGroup, gameGroup, goldGroup, motionGroup };
         companionContextMenu.Opened += (_, _) => { weather.IsEnabled = !PuppetActive; test.IsEnabled = !PuppetActive; };
         companionContextMenu.Opened += (_, _) =>
         {
+            bool egg = EggActive;
+            foreach (var group in groups) group.Visibility = egg ? Visibility.Collapsed : Visibility.Visible;
+            eggFeedItem.Visibility = egg ? Visibility.Visible : Visibility.Collapsed;
+            eggFeedItem.Header = $"喂食…（蛋宝宝 饱腹 {Fullness():0}/100）";
             crawlItem.Header = CrawlMenuHeader;
             topmostItem.Header = TopmostHeader();
             goldItem.Header = goldQuote is not { } gold ? "招行金价"
@@ -123,10 +102,11 @@ public partial class MainWindow
             feedItem.Header = $"喂食…（饱腹 {Fullness():0}）";
             playItem.Header = SeekActive ? "陪鱼鱼玩…（捉迷藏中）" : $"陪鱼鱼玩…（精力 {Energy():0}）";
             tttItem.Header = tttGame != null ? "井字棋（下棋中）" : "井字棋";
+            gomokuItem.Header = gomokuGame != null ? "五子棋（下棋中）" : "五子棋";
             keyMouseItem.Header = KeyMouseActive ? "关闭键鼠陪伴" : "键鼠陪伴（跟着键盘鼠标动）";
             keyMouseItem.IsEnabled = !PuppetActive && (KeyMouseActive || KeyMouseAvailable);
             crawlItem.IsEnabled = !PuppetActive && !KeyMouseActive;
-            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, focusItem, remindItem }) item.IsEnabled = !PuppetActive;
+            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, gomokuItem, rpsItem, seekItem, focusItem, remindItem }) item.IsEnabled = !PuppetActive;
         };
     }
 

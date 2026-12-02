@@ -86,6 +86,7 @@ public partial class MainWindow
     private double Fullness()
     {
         var now = DateTime.UtcNow;
+        if (EggActive) { bond.FullnessUtc = now; return bond.Fullness; } // an egg does not get hungry again
         double hours = Math.Clamp((now - bond.FullnessUtc).TotalHours, 0, 48);
         if (hours > 0.01) { bond.Fullness = Math.Max(0, bond.Fullness - hours * FullnessPerHour); bond.FullnessUtc = now; }
         return bond.Fullness;
@@ -113,6 +114,7 @@ public partial class MainWindow
     private void Feed(Food food)
     {
         if (!companionReady || exitAnimation || PuppetActive) return;
+        if (EggActive) { FeedEgg(food); return; }
         var local = DateTime.Now;
         bond.RollDay(local);
         double full = Fullness();
@@ -168,7 +170,8 @@ public partial class MainWindow
         double full = Fullness();
         var body = new StackPanel();
         var muted = Brushes.SlateGray;
-        body.Children.Add(new TextBlock { Text = $"饱腹 {full:0}/100（{FullnessWord(full)}）· 今天喂了 {bond.Feeds} 次", Foreground = muted, FontSize = 12 });
+        body.Children.Add(new TextBlock { Text = EggActive ? $"蛋宝宝 饱腹 {full:0}/100：喂饱就会孵出来！" : $"饱腹 {full:0}/100（{FullnessWord(full)}）· 今天喂了 {bond.Feeds} 次",
+            Foreground = muted, FontSize = 12 });
         body.Children.Add(new ProgressBar { Minimum = 0, Maximum = 100, Value = full, Height = 6, Margin = new Thickness(0, 4, 0, 8),
             Foreground = new SolidColorBrush(Color.FromRgb(240, 160, 90)) });
         string season = CompanionAnimationPolicy.Season(local);
@@ -193,7 +196,7 @@ public partial class MainWindow
         }
         body.Children.Add(new TextBlock { Text = "♥ 是她最爱吃的；可以点，也可以把食物拖到鱼鱼身上喂她。", Foreground = muted, FontSize = 11,
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        ShowPetPanel("给鱼鱼喂点什么呢？", body, 360, true);
+        ShowPetPanel(EggActive ? "给蛋宝宝喂点什么呢？" : "给鱼鱼喂点什么呢？", body, 360, true);
     }
 
     // ---------------------------------------------------------------- drag a food onto her

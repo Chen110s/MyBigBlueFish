@@ -45,10 +45,10 @@ public partial class MainWindow
     private Window? petPanel;
 
     // Features that should not run while she is busy with the owner.
-    private bool SpeechPaused => FocusActive || GameActive || chatWindow != null || SeekActive || tttGame != null;
+    private bool SpeechPaused => FocusActive || GameActive || chatWindow != null || SeekActive || tttGame != null || gomokuGame != null || EggActive;
     private bool CrawlBlocked => FocusActive || (GameActive && preferences.GameCompanion) || chatWindow != null;
     private bool CanChatter => companionReady && IsVisible && !hiddenByUser && !fullscreenHidden && !PuppetActive && !dragging
-        && !exitAnimation && !FocusActive && chatWindow == null && companionSettings == null && modelInstaller == null && tttGame == null;
+        && !exitAnimation && !FocusActive && chatWindow == null && companionSettings == null && modelInstaller == null && tttGame == null && gomokuGame == null && !EggActive;
 
     private void InitializeCare()
     {
@@ -108,6 +108,7 @@ public partial class MainWindow
     private void Say(string text, string? animation = null, bool important = false)
     {
         if (companionClosed || exitAnimation || PuppetActive || !companionReady) return;
+        if (EggActive && !eggSpeaking && !important) return; // an egg does not talk (reminders still come through)
         if (important && hiddenByUser) RestoreCompanion();
         if (important) RaiseForNotice();
         if (!IsVisible)
@@ -142,6 +143,15 @@ public partial class MainWindow
         if (now >= bondSaveDue) SaveBondNow();
         double idle = CompanionNative.IdleSeconds;
         UpdateGame(now);
+        if (EggActive)
+        {
+            // an egg only waits to be fed; the owner's own reminders still come
+            ApplyTopmost();
+            CheckReminders(now);
+            EggTick(now);
+            return;
+        }
+        GrowthTick(dt);
         KeyMouseTick();
         ApplyTopmost();
         UpdateGold(now);
@@ -278,6 +288,7 @@ public partial class MainWindow
 
     private string FarewellLine()
     {
+        if (EggActive) return "（蛋静静地待着……下次见）";
         var hour = DateTime.Now.Hour;
         if (hour >= 21 || hour < 4) return $"{bond.Address}晚安～鱼鱼也要睡觉觉啦，明天见！";
         return FarewellText;

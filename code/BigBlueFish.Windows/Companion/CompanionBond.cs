@@ -37,6 +37,18 @@ internal sealed class CompanionBondState
     public int TttWinsAll { get; set; } // 井字棋 since the first game
     public int TttLossesAll { get; set; }
     public int TttDrawsAll { get; set; }
+    public int GomokuWins { get; set; }    // 五子棋 today, from her side
+    public int GomokuLosses { get; set; }
+    public int GomokuDraws { get; set; }
+    public int GomokuWinsAll { get; set; } // 五子棋 since the first game
+    public int GomokuLossesAll { get; set; }
+    public int GomokuDrawsAll { get; set; }
+    // Growing up: a new pet starts as an egg (fed full, it hatches), then grows from the smallest size to 100 %.
+    // Files from before have none of this: she is grown.
+    public string Stage { get; set; } = CompanionGrowth.Grown;
+    public double Growth { get; set; } = 100;        // percent of the grown-up size (50–100)
+    public double GrowthScale { get; set; }          // the size growing last set (another one means the owner chose it)
+    public DateTime? HatchedUtc { get; set; }
     public System.Collections.Generic.Dictionary<string, int> FoodToday { get; set; } = new();
     public string? MealAskKey { get; set; } // the meal she last asked to be fed for, e.g. 2026-11-06-1
 
@@ -45,6 +57,8 @@ internal sealed class CompanionBondState
 
     internal static CompanionBondState Load()
     {
+        // No file at all: a new pet, she starts as an egg with an empty tummy.
+        if (!File.Exists(FileName)) return new CompanionBondState { Stage = CompanionGrowth.Egg, Fullness = 0, Growth = CompanionGrowth.HatchPercent };
         try
         {
             if (File.Exists(FileName))
@@ -57,6 +71,9 @@ internal sealed class CompanionBondState
                     state.Fullness = double.IsFinite(state.Fullness) ? Math.Clamp(state.Fullness, 0, 100) : 60;
                     state.Energy = double.IsFinite(state.Energy) ? Math.Clamp(state.Energy, 0, 100) : 80;
                     state.FoodToday ??= new();
+                    if (state.Stage is not (CompanionGrowth.Egg or CompanionGrowth.Young)) state.Stage = CompanionGrowth.Grown;
+                    state.Growth = double.IsFinite(state.Growth) ? Math.Clamp(state.Growth, CompanionGrowth.HatchPercent, 100) : 100;
+                    if (!double.IsFinite(state.GrowthScale)) state.GrowthScale = 0;
                     return state;
                 }
             }
@@ -82,6 +99,7 @@ internal sealed class CompanionBondState
         if (StatsDate == date) return;
         StatsDate = date;
         Pats = Feeds = Chats = Pokes = Focus = Plays = RpsWins = RpsLosses = TttWins = TttLosses = TttDraws = 0;
+        GomokuWins = GomokuLosses = GomokuDraws = 0;
         FoodToday = new();
         GainedToday = 0;
     }

@@ -65,9 +65,27 @@ internal sealed class CompanionMenuDismissal : IDisposable
     internal void DismissOutside(Point physicalPoint)
     {
         if (!menu.IsOpen || PresentationSource.FromVisual(menu) == null) return;
-        var first = menu.PointToScreen(new Point(0, 0));
-        var last = menu.PointToScreen(new Point(menu.ActualWidth, menu.ActualHeight));
-        if (!new Rect(first, last).Contains(physicalPoint)) menu.IsOpen = false;
+        if (!Inside(menu, physicalPoint) && !InsideSubmenu(menu, physicalPoint)) menu.IsOpen = false;
+    }
+
+    private static bool Inside(FrameworkElement element, Point physicalPoint)
+    {
+        if (PresentationSource.FromVisual(element) == null) return false;
+        var first = element.PointToScreen(new Point(0, 0));
+        var last = element.PointToScreen(new Point(element.ActualWidth, element.ActualHeight));
+        return new Rect(first, last).Contains(physicalPoint);
+    }
+
+    // A click in an open second level (its own popup beside the menu) is inside the menu too.
+    private static bool InsideSubmenu(ItemsControl parent, Point physicalPoint)
+    {
+        foreach (var entry in parent.Items)
+        {
+            if (entry is not MenuItem { IsSubmenuOpen: true } item) continue;
+            if (item.Template?.FindName("PART_Popup", item) is System.Windows.Controls.Primitives.Popup { Child: FrameworkElement card } && Inside(card, physicalPoint)) return true;
+            if (InsideSubmenu(item, physicalPoint)) return true;
+        }
+        return false;
     }
 
     internal void Reset()

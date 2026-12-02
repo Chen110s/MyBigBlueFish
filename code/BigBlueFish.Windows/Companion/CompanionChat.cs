@@ -48,6 +48,7 @@ public partial class MainWindow
 
     private bool TryOpenChat()
     {
+        if (EggActive) { EggPoked(true); return true; } // nobody in there can talk yet
         if (!LocalChatAvailable) return false;
         if (chatWindow != null) { chatWindow.Show(); chatWindow.Activate(); return true; }
         petPanel?.Close();
@@ -187,6 +188,7 @@ public partial class MainWindow
                 return;
             }
             if (TryTicTacToeChat(message)) return; // 「来下井字棋」 opens the board
+            if (TryGomokuChat(message)) return;    // 「来下五子棋」 too
             // 帮我做事: "打开记事本，然后输入：……" is carried out (or shown first); everything else is ordinary chat
             if (await TryTaskChatAsync(message, status)) return;
             if (TryGoldChat(message)) return;
