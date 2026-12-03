@@ -276,6 +276,7 @@ public partial class MainWindow
         Add(games, "猜拳", () => Dispatcher.BeginInvoke(ShowRpsPanel), true);
         Add(games, "井字棋", () => Dispatcher.BeginInvoke(ShowTicTacToe), tip: "先猜拳定先手；难度：让着你 / 认真 / 绝不输");
         Add(games, "五子棋", () => Dispatcher.BeginInvoke(ShowGomoku), tip: "先猜拳，赢的执黑先下；难度：入门 / 认真 / 高手");
+        Add(games, "象棋", () => Dispatcher.BeginInvoke(ShowXiangqi), tip: "先猜拳，赢的执红先走；难度：入门 / 认真 / 高手");
         Add(games, "捉迷藏", StartHideAndSeek, tip: "她藏到屏幕某条边外，把鼠标移到边上找她，看到就点她");
         body.Children.Add(new TextBlock { Text = "精力每小时恢复 15 点；表演完可以鼓掌或者喊「再来一个」。", Foreground = muted, FontSize = 11,
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
@@ -308,9 +309,14 @@ public partial class MainWindow
         nextPlayInvite = now.AddHours(2.5);
         if (companionRandom.NextDouble() < .3)
         {
-            bool gomoku = companionRandom.NextDouble() < .5;
-            SayWithActions($"{bond.Address}～陪鱼鱼下一盘{(gomoku ? "五子棋" : "井字棋")}好不好？", "下五子棋",
-                ("好呀", gomoku ? ShowGomoku : ShowTicTacToe),
+            var (gameName, open) = companionRandom.Next(3) switch
+            {
+                0 => ("井字棋", (Action)ShowTicTacToe),
+                1 => ("五子棋", ShowGomoku),
+                _ => ("象棋", ShowXiangqi)
+            };
+            SayWithActions($"{bond.Address}～陪鱼鱼下一盘{gameName}好不好？", "下五子棋",
+                ("好呀", open),
                 ("玩点别的…", ShowPlayPanel),
                 ("等会儿", () => { nextPlayInvite = DateTime.UtcNow.AddHours(3); Say("好吧……那鱼鱼先把棋盘摆好等你～忙完记得来找我哦！"); }));
             return;

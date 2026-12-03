@@ -30,7 +30,7 @@ public partial class MainWindow
     private TttGame? tttGame;
 
     // 原地不动, a game on the board, 键鼠陪伴 or an egg: no wandering, crawling or running off.
-    private bool StayStill => preferences.StayPut || tttGame != null || gomokuGame != null || KeyMouseActive || EggActive;
+    private bool StayStill => preferences.StayPut || tttGame != null || gomokuGame != null || xiangqiGame != null || KeyMouseActive || EggActive;
 
     private void ShowTicTacToe()
     {

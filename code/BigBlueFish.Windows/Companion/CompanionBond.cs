@@ -43,6 +43,12 @@ internal sealed class CompanionBondState
     public int GomokuWinsAll { get; set; } // 五子棋 since the first game
     public int GomokuLossesAll { get; set; }
     public int GomokuDrawsAll { get; set; }
+    public int XiangqiWins { get; set; }    // 象棋 today, from her side
+    public int XiangqiLosses { get; set; }
+    public int XiangqiDraws { get; set; }
+    public int XiangqiWinsAll { get; set; } // 象棋 since the first game
+    public int XiangqiLossesAll { get; set; }
+    public int XiangqiDrawsAll { get; set; }
     // Growing up: a new pet starts as an egg (fed full, it hatches), then grows from the smallest size to 100 %.
     // Files from before have none of this: she is grown.
     public string Stage { get; set; } = CompanionGrowth.Grown;
@@ -100,6 +106,7 @@ internal sealed class CompanionBondState
         StatsDate = date;
         Pats = Feeds = Chats = Pokes = Focus = Plays = RpsWins = RpsLosses = TttWins = TttLosses = TttDraws = 0;
         GomokuWins = GomokuLosses = GomokuDraws = 0;
+        XiangqiWins = XiangqiLosses = XiangqiDraws = 0;
         FoodToday = new();
         GainedToday = 0;
     }

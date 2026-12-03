@@ -189,6 +189,7 @@ public partial class MainWindow
             }
             if (TryTicTacToeChat(message)) return; // 「来下井字棋」 opens the board
             if (TryGomokuChat(message)) return;    // 「来下五子棋」 too
+            if (TryXiangqiChat(message)) return;   // and 「来下象棋」
             // 帮我做事: "打开记事本，然后输入：……" is carried out (or shown first); everything else is ordinary chat
             if (await TryTaskChatAsync(message, status)) return;
             if (TryGoldChat(message)) return;

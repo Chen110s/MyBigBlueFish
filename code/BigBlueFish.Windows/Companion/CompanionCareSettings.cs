@@ -50,7 +50,8 @@ public partial class MainWindow
             + (string.IsNullOrWhiteSpace(bond.Nickname) ? "" : $" · 鱼鱼叫你「{bond.Nickname}」"));
         Note($"饱腹 {Fullness():0}/100（{FullnessWord(Fullness())}）· 精力 {Energy():0}/100（{EnergyWord(Energy())}）· 今天猜拳 鱼鱼赢 {bond.RpsWins} 局、主人赢 {bond.RpsLosses} 局"
             + $" · 今天井字棋 鱼鱼赢 {bond.TttWins}、主人赢 {bond.TttLosses}、和棋 {bond.TttDraws}（一共 {bond.TttWinsAll} / {bond.TttLossesAll} / {bond.TttDrawsAll}）"
-            + $" · 今天五子棋 鱼鱼赢 {bond.GomokuWins}、主人赢 {bond.GomokuLosses}、和棋 {bond.GomokuDraws}（一共 {bond.GomokuWinsAll} / {bond.GomokuLossesAll} / {bond.GomokuDrawsAll}）");
+            + $" · 今天五子棋 鱼鱼赢 {bond.GomokuWins}、主人赢 {bond.GomokuLosses}、和棋 {bond.GomokuDraws}（一共 {bond.GomokuWinsAll} / {bond.GomokuLossesAll} / {bond.GomokuDrawsAll}）"
+            + $" · 今天象棋 鱼鱼赢 {bond.XiangqiWins}、主人赢 {bond.XiangqiLosses}、和棋 {bond.XiangqiDraws}（一共 {bond.XiangqiWinsAll} / {bond.XiangqiLossesAll} / {bond.XiangqiDrawsAll}）");
         // growing up: an egg, then 1 % a minute from the smallest size to 100 %
         Note(GrowthText());
         var restart = BigBlueFish.Deployment.ModernUI.Button("重新从蛋开始", () =>
@@ -72,7 +73,7 @@ public partial class MainWindow
         Section("吃饭与玩耍");
         Toggle("饭点要饭：早 / 中 / 晚饭时间肚子饿了，她会来问你要吃的", preferences.MealRequests, v => preferences.MealRequests = v);
         Toggle("偷吃：饿坏了又没人喂时，她会偷偷吃零食（点她就能抓个正着）", preferences.Sneaking, v => preferences.Sneaking = v);
-        Toggle("主动找你玩：你空闲时，她偶尔会拿着玩具来邀请你一起玩，或者找你下井字棋、五子棋", preferences.PlayInvites, v => preferences.PlayInvites = v);
+        Toggle("主动找你玩：你空闲时，她偶尔会拿着玩具来邀请你一起玩，或者找你下井字棋、五子棋、象棋", preferences.PlayInvites, v => preferences.PlayInvites = v);
         var tttRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
         tttRow.Children.Add(new TextBlock { Text = "井字棋难度", VerticalAlignment = VerticalAlignment.Center });
         var tttLevel = new ComboBox { MinWidth = 96, Margin = new Thickness(10, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center };
@@ -89,10 +90,20 @@ public partial class MainWindow
         gomokuLevel.SelectionChanged += (_, _) => { if (gomokuLevel.SelectedIndex >= 0) { preferences.GomokuLevel = gomokuLevel.SelectedIndex; SaveCompanion(); } };
         tttRow.Children.Add(gomokuLevel);
         page.Children.Add(tttRow);
+        var xiangqiRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+        xiangqiRow.Children.Add(new TextBlock { Text = "象棋难度", VerticalAlignment = VerticalAlignment.Center });
+        var xiangqiLevel = new ComboBox { MinWidth = 96, Margin = new Thickness(10, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(xiangqiLevel, "象棋难度");
+        foreach (var name in CompanionXiangqi.Levels) xiangqiLevel.Items.Add(name);
+        xiangqiLevel.SelectedIndex = preferences.XiangqiLevel;
+        xiangqiLevel.SelectionChanged += (_, _) => { if (xiangqiLevel.SelectedIndex >= 0) { preferences.XiangqiLevel = xiangqiLevel.SelectedIndex; SaveCompanion(); } };
+        xiangqiRow.Children.Add(xiangqiLevel);
+        page.Children.Add(xiangqiRow);
         Note("饱腹每小时下降 8 点，精力每小时恢复 15 点。她有自己的口味：最爱的食物标着 ♥，同一样吃多了会腻；节日当天有应景美食。"
             + "玩耍：玩具、看她表演（魔术、跳舞、乐器，演完可以鼓掌或喊「再来一个」）、猜拳、捉迷藏（她藏到屏幕某条边外，鼠标移到边上找她）、井字棋（先猜拳定先手；让着你常常走漏，认真偶尔失误、能赢她，绝不输最多和棋；"
             + "右键菜单「小游戏 → 井字棋」或聊天里说「来下井字棋」就能开一局）、五子棋（15×15，先猜拳，赢的执黑先下；入门常常走漏，认真会堵会攻，高手会算连续冲四；"
-            + "右键菜单「小游戏 → 五子棋」或聊天里说「来下五子棋」）。");
+            + "右键菜单「小游戏 → 五子棋」或聊天里说「来下五子棋」）、象棋（先猜拳，赢的执红先走；入门看两步、常走次一点的棋，认真看三步，高手想得最久；"
+            + "右键菜单「小游戏 → 象棋」或聊天里说「来下象棋」）。");
 
         // ---- chat & memory
         Section("聊天与记忆");

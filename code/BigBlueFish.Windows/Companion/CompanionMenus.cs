@@ -62,7 +62,8 @@ public partial class MainWindow
         var gomokuItem = Item("五子棋", "\uE80A", () => Later(ShowGomoku));
         var rpsItem = Item("猜拳", "\uE768", () => Later(ShowRpsPanel));
         var seekItem = Item("捉迷藏", "\uE721", () => Later(StartHideAndSeek));
-        var gameGroup = Group("小游戏", "\uE7FC", tttItem, gomokuItem, rpsItem, seekItem);
+        var xiangqiItem = Item("象棋", "\uE7C1", () => Later(ShowXiangqi));
+        var gameGroup = Group("小游戏", "\uE7FC", tttItem, gomokuItem, xiangqiItem, rpsItem, seekItem);
         // 招行金价
         var goldItem = Item("招行金价", "\uE9D2", () => _ = SayGoldNow());
         var goldPanelItem = Item("金价面板…", "\uE8A5", () => Later(ShowGoldPanel));
@@ -107,10 +108,11 @@ public partial class MainWindow
             playItem.Header = SeekActive ? "陪鱼鱼玩…（捉迷藏中）" : $"陪鱼鱼玩…（精力 {Energy():0}）";
             tttItem.Header = tttGame != null ? "井字棋（下棋中）" : "井字棋";
             gomokuItem.Header = gomokuGame != null ? "五子棋（下棋中）" : "五子棋";
+            xiangqiItem.Header = xiangqiGame != null ? "象棋（下棋中）" : "象棋";
             keyMouseItem.Header = KeyMouseActive ? "关闭键鼠陪伴" : "键鼠陪伴（跟着键盘鼠标动）";
             keyMouseItem.IsEnabled = !PuppetActive && (KeyMouseActive || KeyMouseAvailable);
             crawlItem.IsEnabled = !PuppetActive && !KeyMouseActive;
-            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, gomokuItem, rpsItem, seekItem, focusItem, remindItem, sizeItem }) item.IsEnabled = !PuppetActive;
+            foreach (var item in new[] { chatItem, feedItem, playItem, tttItem, gomokuItem, xiangqiItem, rpsItem, seekItem, focusItem, remindItem, sizeItem }) item.IsEnabled = !PuppetActive;
         };
     }
 
